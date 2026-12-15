@@ -17,12 +17,12 @@ Depends:
   R(>= 3.5.0),
   FLCore(> 2.6.5),
   FLFishery(>= 0.1),
-  ggplotFL
 Imports:
   methods,
   Rcpp (>= 0.12.0),
   rlang,
-  ggplot2
+  ggplot2,
+  ggplotFL
 LinkingTo: Rcpp
 Byarch: false
 Additional_repositories: https://flr.r-universe.dev
