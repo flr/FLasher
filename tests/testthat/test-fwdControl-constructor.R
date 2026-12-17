@@ -363,3 +363,92 @@ fwdControl(
 data.frame(year=2012, quant="catch", fishery=1:2, value=runif(2))
 )
 
+
+# cfwd
+test_that("cfwd coerces fwdControl catch targets to FLQuant", {
+
+  data(ple4)
+
+  # Stock-recruitment relationship
+  sr <- predictModel(
+    model = bevholt,
+    params = FLPar(
+      a = 140.4e4,
+      b = 1.448e5
+    )
+  )
+
+  # Catch targets
+  cq <- catch(ple4)[, -1]
+
+  # Equivalent fwdControl
+  control <- as(
+    FLQuants(catch = cq),
+    "fwdControl"
+  )
+
+  # Project using FLQuant
+  res_flq <- cfwd(ple4, catch = cq, sr = sr)
+
+  # Project using fwdControl
+  res_control <- cfwd(ple4, catch = control, sr = sr)
+
+  # Compare projected quantities
+  expect_equal(stock.n(res_control), stock.n(res_flq))
+  expect_equal(harvest(res_control), harvest(res_flq))
+  expect_equal(catch(res_control), catch(res_flq))
+
+  # Check iteration preservation
+  expect_equal(
+    dimnames(stock.n(res_control))$iter,
+    dimnames(cq)$iter
+  )
+})
+
+
+test_that("cfwd validates fwdControl targets", {
+
+  data(ple4)
+
+  # Stock-recruitment relationship
+  sr <- predictModel(
+    model = bevholt,
+    params = FLPar(
+      a = 140.4e4,
+      b = 1.448e5
+    )
+  )
+
+  # Valid fwdControl
+  control <- as(
+    FLQuants(catch = catch(ple4)[, -1]),
+    "fwdControl"
+  )
+
+  # Reject multiple targets in the same year
+  duplicate <- control
+  duplicate$year[2] <- duplicate$year[1]
+
+  expect_error(
+    cfwd(ple4, catch = duplicate, sr = sr),
+    "one target per year"
+  )
+
+  # Reject non-catch targets
+  wrong_quant <- control
+  wrong_quant$quant[] <- "f"
+
+  expect_error(
+    cfwd(ple4, catch = wrong_quant, sr = sr),
+    "catch targets"
+  )
+
+  # Reject min/max constraints
+  limited <- control
+  limited$value[1] <- NA_real_
+
+  expect_error(
+    cfwd(ple4, catch = limited, sr = sr),
+    "min/max constraints"
+  )
+})

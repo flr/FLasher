@@ -6,7 +6,7 @@ context("Mixed fishery projections")
 # Adapted from the Mixed Fisheries tutorial
 
 test_that("Single fishery, single biol",{
-    data(mixed_fishery_example_om)
+    data(mixed_fishery_example)
     pleBT <- flfs[["bt"]][["pleBT"]]
     bt1 <- FLFishery(pleBT=pleBT)
     bt1@effort[] <- 1
@@ -21,7 +21,7 @@ test_that("Single fishery, single biol",{
 })
 
 test_that("Single fishery, two biols",{
-    data(mixed_fishery_example_om)
+    data(mixed_fishery_example)
     bt <- flfs[["bt"]]
     flfs2 <- FLFisheries(bt=bt)
     fcb <- matrix(c(1,1,1,2,1,2), nrow=2, ncol=3,
@@ -55,7 +55,7 @@ test_that("Single fishery, two biols",{
 })
 
 test_that("Two fisheries, one biol",{
-    data(mixed_fishery_example_om)
+    data(mixed_fishery_example)
     bt3 <- FLFishery(solBT=flfs[["bt"]][["solBT"]], desc="")
     bt3@effort[] <- 1
     gn3 <- FLFishery(solGN=flfs[["gn"]][["solGN"]], desc="")
@@ -85,7 +85,7 @@ test_that("Two fisheries, one biol",{
 })
 
 test_that("Two fisheries, two biols",{
-    data(mixed_fishery_example_om)
+    data(mixed_fishery_example)
     years <- 2:20
     fcb <- matrix(c(1,1,1,1,2,2,2,1,1,2,2,2), byrow=TRUE, ncol=3, dimnames=list(1:4,c("F","C","B")))
     sole_catch_target <- 12000
@@ -112,7 +112,7 @@ test_that("Two fisheries, two biols",{
 })
 
 test_that("Two fisheries, two biols, economic target",{
-    data(mixed_fishery_example_om)
+    data(mixed_fishery_example)
     years <- 2:20
     sole_catch_target_initial <- 20000
     sole_catch_decrease <- 0.9
@@ -137,7 +137,7 @@ test_that("Two fisheries, two biols, economic target",{
 })
 
 test_that("Single fishery, two catches, single TAC on two Biols",{
-    data(mixed_fishery_example_om)
+    data(mixed_fishery_example)
     years <- 2:20
     bt <- flfs[["bt"]]
     flfs2 <- FLFisheries(bt=bt)
@@ -164,7 +164,7 @@ test_that("Single fishery, two catches, single TAC on two Biols",{
 
 
 test_that("Two fisheries, one catch each, joint catch",{
-    data(mixed_fishery_example_om)
+    data(mixed_fishery_example)
     bt <- FLFishery(solBT=flfs[["bt"]][["solBT"]], desc="")
     bt@effort[] <- 1
     gn <- FLFishery(solGN=flfs[["gn"]][["solGN"]], desc="")
@@ -195,7 +195,7 @@ test_that("Two fisheries, one catch each, joint catch",{
 
 # DEBUG
 test_that("Two fisheries, two catches each, joint catch",{
-    data(mixed_fishery_example_om)
+    data(mixed_fishery_example)
     rel_sol_catch <- 0.8
     ple_f <- 0.15 # set sum of partial Fs
     fcb <- matrix(c(1,1,1,1,2,2,2,1,1,2,2,2), byrow=TRUE, ncol=3, dimnames=list(1:4,c("F","C","B")))
