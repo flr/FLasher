@@ -36,7 +36,7 @@ draw(object, ...)
 \S4method{draw}{fwdControl}(object, fisheryNames = NULL, catchNames = NULL, biolNames = NULL)
 }
 \arguments{
-\item{object}{The object - link{basicBlock}, link{biolBlock}, link{fisheryBlock}, link{catchBlock}, link{matrix}, link{FCBDrawing}}
+\item{object}{The object, \code{basicBlock}, \code{biolBlock}, \code{fisheryBlock}, \code{catchBlock}, \code{matrix}, \code{FCBDrawing}}
 
 \item{...}{Other arguments}
 

@@ -18,7 +18,7 @@ An FLFishery object
 }
 \description{
 Generate a randomly sized FLFisheries object filled with normally distributed random numbers with a mean of 0.
-Used for automatic testing, particularly of the FLFisheries_base<T> class in CPP.
+Used for automatic testing, particularly of the FLFisheries_base\if{html}{\out{<T>}} class in CPP.
 }
 \examples{
 flf <- random_FLFisheries_generator(fixed_dims = c(NA,10,1,1,1,1))

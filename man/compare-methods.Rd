@@ -6,11 +6,11 @@
 \alias{compare,FLBiol,fwdControl-method}
 \title{Compare the result of a \code{fwd()} run with the defined targets.}
 \usage{
-\S4method{compare}{FLStock,fwdControl}(result, target, simplify = FALSE)
+\S4method{compare}{FLStock,fwdControl}(result, target, simplify = FALSE, tolerance = 1e-07)
 
-\S4method{compare}{fwdControl,FLStock}(result, target)
+\S4method{compare}{fwdControl,FLStock}(result, target, ...)
 
-\S4method{compare}{FLBiol,fwdControl}(result, target, fishery, simplify = FALSE)
+\S4method{compare}{FLBiol,fwdControl}(result, target, fishery, simplify = FALSE, tolerance = 1e-07)
 }
 \arguments{
 \item{result}{Object returned by the call to fwd()}

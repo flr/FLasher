@@ -11,6 +11,8 @@
 \alias{fwd,FLStock,missing,fwdControl-method}
 \alias{fwd,FLStock,ANY,missing-method}
 \alias{fwd,FLStock,missing,missing-method}
+\alias{fwd,FLStockR,missing,fwdControl-method}
+\alias{fwd,FLStockR,ANY,missing-method}
 \title{Method for running fishery projections}
 \usage{
 \S4method{fwd}{FLBiols,FLFisheries,fwdControl}(
@@ -64,6 +66,10 @@
   residuals = FLQuant(1, dimnames = dimnames(rec(object))),
   ...
 )
+
+\S4method{fwd}{FLStockR,missing,fwdControl}(object, control, sr = sr(object), ...)
+
+\S4method{fwd}{FLStockR,ANY,missing}(object, fishery = NULL, sr = sr(object), ...)
 }
 \arguments{
 \item{object}{An FLStock, an FLBiol or an FLBiols object.}
@@ -104,6 +110,9 @@ targets specified in the fwdControl object are hit.
 
 For more details and examples, see the vignettes in the package and also the
 tutorial at: http://www.flrproject.org/doc/Forecasting_on_the_Medium_Term_for_advice_using_FLasher.html
+
+The fwd method for \code{FLStockR} object uses the stock-recruitment
+relationship defined in ther \verb{@sr} slot for projections.
 }
 \examples{
 data(ple4)
@@ -117,7 +126,7 @@ hind <- fwd(ple4, sr=rec(ple4)[, ac(1980:2017)],
   catch=catch(ple4)[, ac(1980:2017)])
 }
 \seealso{
-\link{FLComp}
+\link[FLCore]{FLComp}
 }
 \author{
 The FLR Team

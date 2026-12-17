@@ -13,9 +13,9 @@ partialF(object, fisheries, ...)
 \S4method{partialF}{FLBiol,FLFisheries}(object, fisheries, fcb = "missing")
 }
 \arguments{
-\item{object}{The exploited population or populations, `FLBiol` or `FLBiols`.}
+\item{object}{The exploited population or populations, \code{FLBiol} or \code{FLBiols}.}
 
-\item{fisheries}{The fisheries exploiting the resource, `FLFisheries`.}
+\item{fisheries}{The fisheries exploiting the resource, \code{FLFisheries}.}
 
 \item{...}{Any extra argument.}
 
@@ -24,6 +24,6 @@ partialF(object, fisheries, ...)
 \item{fcb}{FCB matrix of the fishery-catch-biol relationships.}
 }
 \description{
-Fishing mortalities at age for one of both stock (`FLBiol`) are partitioned
-along the fisheries (`FLFisheries`) exploiting them.
+Fishing mortalities at age for one of both stock (\code{FLBiol}) are partitioned
+along the fisheries (\code{FLFisheries}) exploiting them.
 }
