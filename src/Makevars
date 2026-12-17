@@ -1,11 +1,6 @@
 CXX_STD = CXX17
-PKG_CXXFLAGS = -O2 -g0 -I../inst/include -DRCPP_USE_UNWIND_PROTECT
+PKG_CXXFLAGS = -g0 -I../inst/include -DRCPP_USE_UNWIND_PROTECT
 
-all: $(SHLIB) strip-shlib
+all: $(SHLIB)
 
-strip-shlib: $(SHLIB)
-	@if [ -z "$(NO_STRIP)" ] && [ -n "$(STRIP_SHARED_LIB)" ]; then \
-		$(STRIP_SHARED_LIB) $(SHLIB) || echo "NOTE: strip failed, continuing with unstripped library"; \
-	fi
-
-.PHONY: all strip-shlib
+.PHONY: all
