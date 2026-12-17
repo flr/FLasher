@@ -1445,6 +1445,16 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
       }
       break;
     }
+    case target_ssb_next: {
+      if(verbose){Rprintf("target_ssb_next\n");}
+      if (!biol_na & fishery_na & catch_na){
+        out = unit_sum(ssb_next(biol_no, indices_min, indices_max));
+      }
+      else {
+        Rcpp::stop("In operatingModel::eval_om. Asking for SSB_next target but Fishery, Catch and Biol not specified correctly. You must only specify the Biol (not a Fishery or a Catch).\n");
+      }
+      break;
+    }
     default:
       Rcpp::stop("target_type not found in switch statement - giving up\n");
       break;
@@ -2423,6 +2433,53 @@ FLQuantAD operatingModel::biomass_flash(const int biol_no,  const std::vector<un
       }
       out = biomass_spawn(biol_no, next_indices_min, next_indices_max);
     }
+  }
+  return out;
+}
+
+FLQuantAD operatingModel::ssb_next(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) {
+  // Check indices_min and indices_max are of length 5
+  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+    Rcpp::stop("In operatingModel::ssb_next subsetter. Indices not of length 5\n");
+  }
+  // Check a single timestep
+  if((indices_min[0] != indices_max[0]) | (indices_min[2] != indices_max[2])){
+    Rcpp::stop("In operatingModel::ssb_next subsetter. Only one timestep allowed in subsetting.\n");
+  }
+  FLQuantAD out;
+  // Get SSB at start of next timestep
+  // What if there is no next time step? Do nothing
+  // SSB at start of next timestep
+  // Update population in next timestep
+  auto biol_dim = biols(biol_no).n().get_dim(); 
+  auto max_timestep = biol_dim[1] * biol_dim[3];
+  // Set up indices for next timestep - really faffy!
+  unsigned int timestep = 0;
+  year_season_to_timestep(indices_min[0], indices_min[2], biol_dim[3], timestep);
+  timestep++;
+  if (timestep > max_timestep){
+    Rcpp::warning("In operatingModel::ssb_next. Unable to get SSB in following timestep as no room\n");
+    out = ssb_start(biol_no, indices_min, indices_max);
+  }
+    else {
+      project_biols(timestep);
+      std::vector<unsigned int> next_indices_min = indices_min;
+      std::vector<unsigned int> next_indices_max = indices_max;
+      timestep_to_year_season(timestep, biol_dim[3], next_indices_min[0], next_indices_min[2]);
+      next_indices_max[0] = next_indices_min[0];
+      next_indices_max[2] = next_indices_min[2];
+      // Check for NA in spwn in next time step - if any value of spwn across indices range is NA - stop
+      std::vector<unsigned int> qindices_min = next_indices_min;
+      qindices_min.insert(qindices_min.begin(), 1);
+      std::vector<unsigned int> qindices_max = next_indices_max;
+      qindices_max.insert(qindices_max.begin(), 1);
+      FLQuant spwn = biols(biol_no).spwn(qindices_min, qindices_max);
+      for (const auto& it : spwn){
+        if (Rcpp::NumericVector::is_na(it)){
+          Rcpp::stop("In operatingModel::ssb_next. spwn member in following time step has NA value in the indices range. Implies no spawning so cannot calculate SSB at time of spawning. Stopping\n");
+        }
+      }
+      out = ssb_spawn(biol_no, next_indices_min, next_indices_max);
   }
   return out;
 }
