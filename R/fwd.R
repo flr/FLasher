@@ -41,7 +41,7 @@
 #' @aliases fwd,FLBiols,FLFisheries,fwdControl-method
 #' 
 #' @author The FLR Team
-#' @seealso \link{FLComp}
+#' @seealso \link[FLCore]{FLComp}
 #' @keywords classes
 
 # fwd(FLBiols, FLFisheries, fwdControl) {{{
@@ -864,12 +864,17 @@ setMethod("fwd", signature(object="FLStock", fishery="ANY", control="missing"),
 
 # fwd(FLStockR) {{{
 
+#' @rdname fwd-methods
+#' @details The fwd method for `FLStockR` object uses the stock-recruitment
+#' relationship defined in ther `@sr` slot for projections.
+
 setMethod("fwd", signature(object="FLStockR", fishery="missing", control="fwdControl"),
   function(object, control, sr=sr(object), ...) { 
     fwd(as(object, 'FLStock'), sr=sr, control=control, ...)
   }
 )
 
+#' @rdname fwd-methods
 setMethod("fwd", signature(object="FLStockR", fishery="ANY", control="missing"),
   function(object, fishery=NULL, sr=sr(object), ...) {  
     fwd(as(object, 'FLStock'), sr=sr, ...)

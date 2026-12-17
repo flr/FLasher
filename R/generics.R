@@ -77,7 +77,7 @@ setGeneric("stf", function(object,...) standardGeneric("stf"))
 
 # FCB
 
-#' Create and extract the FCB slot in fwdControl
+#' Create, extract and change the FCB slot in fwdControl
 #'
 #' The FCB slot in fwdControl specifies the relationships between the catches
 #' ('C') taken by each fishery ('F') from different biological units ('B').
@@ -86,7 +86,7 @@ setGeneric("stf", function(object,...) standardGeneric("stf"))
 #' and as many rows as relationships between the FLBiol(s) and FLFishery(ies)
 #' objects the fwdControl refers to.
 #'
-#' @name FCB
+#' @rdname FCB
 #' @param object Input object to construct or extract from.
 #' @param ... Extract input arguments
 #' @param value Input matrix

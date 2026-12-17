@@ -176,7 +176,7 @@ setMethod("$<-", signature(x="fwdControl", value="vector"),
 )
 
 #' @rdname fwdControl-accessors
-setMethod("$<-", signature(x="fwdControl", value="AsIs"),
+setMethod("$<-", signature(x="fwdControl", value="ANY"),
   function(x, name, value) {
     x@target <- do.call("$<-", list(x=x@target, name=name, value=value))
     return(x)
@@ -356,6 +356,7 @@ setMethod("summary", signature(object="fwdControl"),
 #' @param result Object returned by the call to fwd()
 #' @param target fwdControl object with required targets
 #' @param simplify Return whole table or logical vector only, logical
+#' @param tolerance : numeric >= 0.  Differences smaller than `tolerance` are not reported.  The default value is `1e-7`.
 #'
 #' @return A table of comparisons, one for each target, of class data.frame.
 #'
@@ -568,6 +569,39 @@ ssb_flash <- function(x) {
 } # }}}
 
 # merge {{{
+
+#' Merge two or more fwdControl objects
+#'
+#' Combines several `fwdControl` objects into one by stacking their `target`
+#' tables and joining their `iters` arrays along the first (row) dimension.
+#'
+#' Despite its name, this is a row-wise concatenation (like `rbind`), not a
+#' key-based join. Rows are kept in the order the objects are supplied.
+#'
+#' If the objects differ in number of iterations, they must be compatible:
+#' every object must have either 1 or N iterations, with a single N. Objects
+#' with 1 iteration are propagated to N.
+#'
+#' @param x A [fwdControl-class] object.
+#' @param y A [fwdControl-class] object.
+#' @param ... Further [fwdControl-class] objects to merge.
+#'
+#' @return A [fwdControl-class] object whose `target` has `sum(nrow(target))`
+#'   rows and whose `iters` is an array of dimensions
+#'   `[total rows, 3 (min, value, max), max iters]`.
+#'
+#' @details Row order in the output follows the order of the arguments.
+#'
+#' @name merge
+#' @rdname merge-fwdControl
+#' @aliases merge,fwdControl,fwdControl-method
+#'
+#' @seealso [fwdControl()], [propagate()]
+#'
+#' @examples
+#' ctl1 <- fwdControl(year=2010:2015, quant="f", value=seq(1, 1.3, length=6))
+#' ctl2 <- fwdControl(year=2010:2015, quant="catch", max=10000)
+#' merge(ctl1, ctl2)
 
 setMethod("merge", signature(x="fwdControl", y="fwdControl"),
   function(x, y, ...) {

@@ -1,39 +1,34 @@
-# coerce.R - DESC
-# /coerce.R
+# coerce.R - Class coercion
+# FLasher/R/coerce.R
 
 # Copyright European Union, 2016
 # Author: Iago Mosqueira (EC JRC) <iago.mosqueira@ec.europa.eu>
 #
 # Distributed under the terms of the European Union Public Licence (EUPL) V.1.1.
 
-#' Methods for coercing objects between classes
+
+# FLQuants -> fwdControl {{{
+
+#' Method for coercing `FLQuants` into `fwdControl` and back
 #'
-#' A call to *as(from, 'to')* will coerce the object *from*, of a certain class,
-#' to one of class *to*, as specified in the method.
+#' An object of class *FLQuants* can be coerced into a *fwdControl*, done
+#' internally through a call to *as.data.frame*. The name of the element, or
+#' elements, in the object specifies the 'quant' in *fwdControl*. The 'quant'
+#' in the *FLQuant* object, the name of the first dimension, is ignored unless
+#' is one of 'min', 'value' or 'max'. See the examples below on how to pass one
+#' or more *FLQuant* objects to *fwd*.
 #'
-#' An object of class *FLQuants* can be coerced into a *fwdControl*, through a
-#' call to *as.data.frame*. The name of the element, or elements, in the object
-#' specifies the 'quant' in *fwdControl*. The 'quant' in the *FLQuant* object, the
-#' name of the first dimension, is ignored unles is one of 'min', 'value' or 'max'.
-#' See the examples below on how to pass one or more *FLQuant* objects to *fwd*.
+#' The reverse coercion is also possible, from *fwdControl* to *FLQuant*. This
+#' can be used to compare results of `fwd` calls with the targets specified in the `fwdControl` object.
 #'
 #' @param from Object to be coerced into one of another class.
 #' @param to Name of the output class, *character*.
 #'
 #' @return An object of the requested class.
 #'
-#' @name coerce
-#' @rdname coerce
-#'
 #' @author Iago Mosqueira. EC JRC.
 #' @seealso [coerce]
 #' @keywords methods
-#' @md
-NULL
-
-# FLQuants -> fwdControl {{{
-
-#' @name coerce
 #' @rdname coerce
 #' @examples
 #' # Single *catch* target
@@ -142,6 +137,8 @@ setAs("FLQuants", "fwdControl",
 		}
 } ) # }}}
 
+#' @rdname coerce
+
 # list(FLQuants) -> fwdControl {{{
 setAs("list", "fwdControl",
   function(from) {
@@ -168,6 +165,8 @@ setAs("list", "fwdControl",
 )
 # }}}
 
+#' @rdname coerce
+
 # FLBiol -> FLBiolcpp list {{{
 setAs("FLBiol", "list",
   function(from) {
@@ -176,10 +175,12 @@ setAs("FLBiol", "list",
       biol = as(from, "FLBiolcpp"),
       srr_deviances = FLQuant(),
       srr_deviances_mult = TRUE)
-  }) # }}}
+  })
+# }}}
+
+#' @rdname coerce
 
 # fwdControl -> FLQuant {{{
-
 setAs("fwdControl", "FLQuant",
   function(from) {
 
