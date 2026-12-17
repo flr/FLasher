@@ -8,7 +8,7 @@
 \usage{
 \S4method{compare}{FLStock,fwdControl}(result, target, simplify = FALSE, tolerance = 1e-07)
 
-\S4method{compare}{fwdControl,FLStock}(result, target, ...)
+\S4method{compare}{fwdControl,FLStock}(result, target, simplify = FALSE, tolerance = 1e-07)
 
 \S4method{compare}{FLBiol,fwdControl}(result, target, fishery, simplify = FALSE, tolerance = 1e-07)
 }
@@ -18,6 +18,8 @@
 \item{target}{fwdControl object with required targets}
 
 \item{simplify}{Return whole table or logical vector only, logical}
+
+\item{tolerance}{numeric >= sqrt(.Machine$double.eps).  Differences smaller than \code{tolerance} are not reported.  The default value is \code{1e-7}.}
 
 \item{fishery}{FLFishery oir FKFisheries object}
 }

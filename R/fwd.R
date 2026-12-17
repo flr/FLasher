@@ -8,41 +8,135 @@
 
 #' Method for running fishery projections
 #'
-#' fwd() projects the fishery through time and attempts to hit the specified
-#' targets by finding the appropriate fishing effort.
+#' `fwd()` projects a stock, or a set of biological populations and the
+#' fisheries that exploit them, forward in time so that the targets set in a
+#' [fwdControl()] object are met. For every timestep the solver finds the
+#' fishing effort of each fishery (or the equivalent F multiplier, if `object`
+#' is an `FLStock`) that hits those targets.
 #'
-#' A projection is run on either an FLStock object (for a single species, single
-#' fishery projection), or a pair of FLBiol(s) and FLFishery(ies) objects
-#' (for more advanced mixed fisheries projections).
+#' @details
+#' A projection is run on either an [FLCore::FLStock] (single stock, single
+#' fishery) or on [FLCore::FLBiol]s and [FLFishery::FLFishery]s
+#' (mixed-fisheries projections).
 #'
-#' The projection is controlled by the fwdControl object (although it is also
-#' possible to control the projection of an FLStock using a different interface).
-#' In each timestep of the projection, the fishing effort of each FLFishery (or
-#' the equivalent F  multiplier if object is an FLStock) is found so that the
-#' targets specified in the fwdControl object are hit.
+#' The projection is controlled by a [fwdControl()] object, which defines what
+#' is to be hit (catch, fbar, ssb, effort, ...), when, and by which fishery,
+#' catch or biol. Targets can be absolute or relative to a previous year, and
+#' can carry minimum and maximum bounds. See [fwdControl()] for the full list of
+#' target quantities and columns. An `FLStock` can also be projected without a
+#' `fwdControl`, by passing named `FLQuant` targets (e.g. `catch=`) instead.
 #'
-#' For more details and examples, see the vignettes in the package and also the
-#' tutorial at: http://www.flrproject.org/doc/Forecasting_on_the_Medium_Term_for_advice_using_FLasher.html 
+#' ## Methods
 #'
-#' @param object An FLStock, an FLBiol or an FLBiols object.
-#' @param fishery If object is an FLBiol(s), a FLFishery(ies). Else this argument is ignored.
-#' @param control A fwdControl object.
-#' @param effort_max Sets a maximum effort limit by fishery as a multiplier over the maximum observed effort.
-#' @param maxF Maximum yearly fishing mortality, when called on an FLStock object.
-#' @param deviances An FLQuant of deviances for the stock recruitment relationship (if object is an FLStock).
-#' @param residuals Old argument name for deviances, to be deleted
-#' @param sr a predictModel, FLSR or list that describes the stock recruitment relationship (if object is an FLStock). Also an FLQuant with actual recruitment values.
-#' @param ... Stormbending.
+#' * `fwd(FLStock, missing, fwdControl)`: single-stock projection. `sr` is
+#'   required.
+#' * `fwd(FLStock, missing, missing)`: as above, but targets are given as named
+#'   `FLQuant`s in `...`, which are converted to a `fwdControl`. If no target is
+#'   given at all, the stock numbers are moved forward one year (survivors of
+#'   the final year plus recruitment from `sr`) and the object returned is
+#'   windowed to `minyear + 1` to `maxyear + 1`, with only `stock.n` updated.
+#'   In this case `sr` can also be a numeric, `FLPar` or `FLQuant`.
+#' * `fwd(FLStockR, ...)`: calls the `FLStock` method on the object coerced to
+#'   `FLStock`, using the stock-recruitment relationship stored in its `sr` slot
+#'   unless `sr` is given.
+#' * `fwd(FLBiols, FLFisheries, fwdControl)`: the core method, to which all
+#'   others delegate.
+#' * `fwd(FLBiols, FLFishery, fwdControl)`, `fwd(FLBiol, FLFisheries,
+#'   fwdControl)` and `fwd(FLBiol, FLFishery, fwdControl)`: convenience wrappers
+#'   that coerce their inputs to `FLBiols` and/or `FLFisheries` and call the
+#'   core method.
+#' * `fwd(FLBiol, FLFishery, missing)`: as above, with targets given as named
+#'   `FLQuant`s in `...`.
 #'
-#' @return Either an FLStock, or a list of FLFishery and FLBiol objects.
+#' For more details and examples, see the vignettes in the package and the
+#' tutorial at
+#' <http://www.flrproject.org/doc/Forecasting_on_the_Medium_Term_for_advice_using_FLasher.html>.
+#'
+#' @section Behaviour worth knowing:
+#'
+#' * **Required inputs.** Projection stops with an error if there are `NA`s in
+#'   the `m`, `mat` or `wt` slots of an `FLBiol`, or in `landings.n`,
+#'   `landings.wt`, `discards.n`, `discards.wt` or `catch.sel` of an `FLCatch`,
+#'   in the control years. For an `FLStock`, `m`, `stock.n` and `stock.wt` must
+#'   be present in the timestep preceding the first one in the control, and
+#'   `discards.n` and `discards.wt` in all projection years (set them to zero if
+#'   there are no discards).
+#' * **Recruitment.** If the parameters of the stock-recruitment relationship
+#'   have a `year` dimension they must cover all control years and, when the
+#'   biology extends beyond the last control year, the year after it.
+#'   `deviances` must cover all control years.
+#' * **Seasons and areas.** All biols and fisheries must have the same number of
+#'   seasons, and only a single area is currently supported.
+#' * **Zero targets.** Zero-valued targets are replaced by
+#'   `sqrt(.Machine$double.eps)`. If all targets are zero and all are of type
+#'   `fbar`, `catch` or `effort`, `effort_max` is set to zero.
+#' * **Iterations.** Iterations in which every target is `NA` are not run. Their
+#'   stock numbers in the control years are set to 1e-8 and their effort,
+#'   `landings.n` and `discards.n` to `NA`.
+#' * **Age 0.** If the youngest age is 0, natural mortality at age 0 is reduced,
+#'   in the copy passed to the solver, by the settlement fraction
+#'   (`range(biol, "settle")`) or, if that is `NA`, by `spwn`.
+#' * **Failed targets.** The solver does not stop when a target cannot be met.
+#'   Unsolved targets are only reported, as a warning, if `verbose=TRUE`;
+#'   otherwise check the `flag` element of the output (1 means solved). A
+#'   warning is always issued if the effort limit set by `effort_max` is
+#'   reached.
+#'
+#' @param object The object to project: an `FLStock`, `FLStockR`, `FLBiol` or
+#'   `FLBiols`. It must already contain the years to be projected.
+#' @param fishery An `FLFishery` or `FLFisheries` if `object` is an `FLBiol(s)`.
+#'   Not used with `FLStock` and `FLStockR`. A target called `f` is matched by R
+#'   to this argument and rejected with an error; name F targets `fbar`.
+#' @param control A [fwdControl()] object defining the targets.
+#' @param effort_max Maximum effort allowed in each fishery, as a multiplier of
+#'   the highest effort (across iterations) in the year before the first year in
+#'   `control`. A single value or one value per fishery. The default is
+#'   `rep(100, length(fishery))`.
+#'   methods, which do not accept it.
+#' @param maxF Maximum fishing mortality (Fbar over `minfbar` to `maxfbar`)
+#'   allowed in each timestep. Used only by the `FLStock` methods, as an upper
+#'   bound on timesteps whose target is not `f` or `fbar`. A single numeric
+#'   value, or `NULL` to impose no limit.
+#' @param deviances Multiplicative deviances on recruitment (a value of 1 means
+#'   no deviance), as an `FLQuant` for `FLStock` and `FLBiol`, or a named
+#'   `FLQuants` for `FLBiols`, whose names must match those of `object`. The
+#'   default is 1 for all years. `NA`s are set to 1.
+#' @param residuals **Deprecated**, old name of `deviances`.
+#' @param sr Stock-recruitment relationship, for `FLStock` (required) and
+#'   `FLStockR` (default `sr(object)`). One of a `predictModel`, an `FLSR`, an
+#'   `FLBRP`, a `list` with elements `model` (a character, or a formula) and
+#'   `params`, or an `FLQuant` of recruitment values, which are then used as
+#'   given.
+#' @param verbose Logical. If `TRUE`, warn about targets the solver could not
+#'   meet, giving the control rows and iterations affected. Defaults
+#'   to `FALSE`.
+#' @param ... Additional arguments. For `FLStock` methods without a `control`,
+#'   named `FLQuant` targets, such as `fbar=` or `catch=`. For the
+#'   `FLBiol(s)`/`FLFishery(ies)` wrappers and `FLStockR`, passed to the method
+#'   they call.
+#'
+#' @return
+#' * `FLStock` and `FLStockR` methods: an `FLStock` with landings, discards,
+#'   catch (all with their `.n` and `.wt`), `stock.n`, `stock` and `harvest`
+#'   updated in the projection years.
+#' * `fwd(FLBiols, FLFisheries, fwdControl)` and
+#'   `fwd(FLBiols, FLFishery, fwdControl)`: a list with elements `biols`
+#'   (`FLBiols`), `fisheries` (`FLFisheries`, or a single `FLFishery` for the
+#'   second method), `control` (the `fwdControl` as used by the solver, with
+#'   years converted to positions and iterations with all-`NA` targets dropped)
+#'   and `flag` (solver return codes, 1 meaning the target was solved).
+#' * `fwd(FLBiol, FLFisheries, fwdControl)`: a list with elements `biol` and
+#'   `fisheries`.
+#' * `fwd(FLBiol, FLFishery, ...)`: a list with elements `biol` and `fishery`.
 #'
 #' @name fwd
 #' @rdname fwd-methods
 #' @aliases fwd,FLBiols,FLFisheries,fwdControl-method
-#' 
+#'
 #' @author The FLR Team
-#' @seealso \link[FLCore]{FLComp}
-#' @keywords classes
+#' @seealso [fwdControl()], [FLCore::FLStock], [FLCore::FLBiol],
+#'   [FLFishery::FLFishery]
+#' @keywords methods
 
 # fwd(FLBiols, FLFisheries, fwdControl) {{{
 
@@ -57,7 +151,7 @@ setMethod("fwd", signature(object="FLBiols", fishery="FLFisheries",
     stop("control object is not valid, please check")
 
   # CHECK length and names of biols and deviances
-  if(!all.equal(names(object), names(deviances)))
+  if(!identical(names(object), names(deviances)))
     stop("Names of biols and deviances must match exactly")
 
   # CONTROL years
@@ -175,9 +269,6 @@ setMethod("fwd", signature(object="FLBiols", fishery="FLFisheries",
     })
   })
 
-
-
-
   # SUBSET idn on deviances
   deviances <- iter(FLQuants(deviances), idn)
 
@@ -202,7 +293,7 @@ setMethod("fwd", signature(object="FLBiols", fishery="FLFisheries",
   if(dim(control@FCB)[1] == 1 & all(is.na(control@FCB)))
     control@FCB <- fcb2int(guessfcb(object, fishery), object, fishery)
 
-  # TODO CHECK FCB exists, else stop()
+  # TODO: CHECK FCB exists, else stop()
 
   # PARSE control
   trg <- target(control)
@@ -214,6 +305,11 @@ setMethod("fwd", signature(object="FLBiols", fishery="FLFisheries",
   # CONVERT NA and 0 (< sqrt(.Machine$double.eps)) targets to 1e-6
   t0s <- !is.na(iters(control)[, "value",]) &
     iters(control)[, "value",] < .Machine$double.eps
+
+  # CHECK effort_max length
+  if(!length(effort_max) %in% c(1, length(fishery)))
+    stop("'effort_max' must have length 1 or one value per fishery (",
+      length(fishery), ")")
 
   # SET effort_max to zero if all catch/fbar targets are zero
   if(all(t0s) & all(control$quant %in% c("fbar", "catch", "effort"))) {
@@ -344,15 +440,18 @@ setMethod("fwd", signature(object="FLBiols", fishery="FLFisheries",
     effort_max = c(effort_max * effscale), effort_mult_initial = 1.0,
     indep_min = sqrt(.Machine$double.xmin), indep_max = 1e12, nr_iters = 50)
 
-  # WARN of unsolved targets
-  if(any(out$solver_codes != 1)) {
- 
-    ids <- which(out$solver_codes != 1, arr.ind=TRUE)
-
-    if(verbose)
-      warning(paste("Unsolved targets at control rows: ",
-        paste(unique(ids[,"row"]), collapse=", ")))
-  }
+    # WARN of unsolved targets
+    if(verbose) {
+      unsolved <- out$solver_codes != 1
+    
+      if(isTRUE(any(unsolved, na.rm=TRUE))) {
+        ids <- which(unsolved, arr.ind=TRUE)
+        warning(sum(unsolved, na.rm=TRUE), " target(s) not solved, rows: ",
+          paste(unique(ids[, "row"]), collapse=", "), ", iters: ",
+          paste(which(idn)[unique(ids[, "col"])], collapse=", "),
+          ". See 'flag' in the output.", call.=FALSE)
+      }
+    }
 
   # STRUCTURE of out
   #
@@ -419,8 +518,7 @@ setMethod("fwd", signature(object="FLBiols", fishery="FLFisheries",
   }
 
   # RETURN list(object, fishery, control)
-  out <- list(biols=object, fisheries=fishery, control=control,
-    flag=out$solver_codes)
+  out <- list(biols=object, fisheries=fishery, flag=out$solver_codes)
 
   # WARNING for effort_max
   if(any(mapply(function(x, y) max(x@effort[, ac(cyrs)], na.rm=TRUE) > y,
@@ -434,7 +532,6 @@ setMethod("fwd", signature(object="FLBiols", fishery="FLFisheries",
 
 # fwd(FLBiols, FLFishery, fwdControl) {{{
 #' @rdname fwd-methods
-#' @aliases fwd,FLBiols,FLFishery,fwdControl-method
 setMethod("fwd", signature(object="FLBiols", fishery="FLFishery",
   control="fwdControl"),
   
@@ -448,7 +545,6 @@ setMethod("fwd", signature(object="FLBiols", fishery="FLFishery",
 
 # fwd(FLBiol, FLFisheries, fwdControl) {{{
 #' @rdname fwd-methods
-#' @aliases fwd,FLBiol,FLFisheries,fwdControl-method
 setMethod("fwd", signature(object="FLBiol", fishery="FLFisheries",
   control="fwdControl"),
   
@@ -476,7 +572,8 @@ setMethod("fwd", signature(object="FLBiol", fishery="FLFisheries",
       res <- fwd(object=object, fishery=fishery, control=control, ...)
     }
 
-    return(list(biol=res$biols[[1]], fisheries=res$fisheries))
+    return(list(biol=res$biols[[1]], fisheries=res$fisheries,
+      flag=res$flag))
   }
 ) # }}}
 
@@ -488,7 +585,7 @@ setMethod("fwd", signature(object="FLBiol", fishery="FLFishery",
   control="fwdControl"),
   
   function(object, fishery, control, deviances=residuals,
-    residuals=FLQuant(1, dimnames=dimnames(rec(object))), ...) {
+    residuals=spwn(object) %=% 1, ...) {
 
     # COERCE to FLBiols and FLFisheries
     Bs <- FLBiols(B=object)
@@ -507,22 +604,21 @@ setMethod("fwd", signature(object="FLBiol", fishery="FLFishery",
     out <- fwd(Bs, Fs, control, deviances=FLQuants(B=deviances), ...)
 
     # PARSE output
-    Fc <- out$fisheries[[1]]
     Bo <- out$biols[[1]]
+    Fc <- out$fisheries[[1]]
 
-    return(list(biol=Bo, fishery=Fc))
+    return(list(biol=Bo, fishery=Fc, flag=out$flag))
   }
 ) # }}}
 
 # fwd(FLBiol, FLFishery, missing) {{{
 
 #' @rdname fwd-methods
-#' @aliases fwd,FLBiols,FLFisheries,missing-method
+#' @aliases fwd,FLBiol,FLFishery,missing-method
 setMethod("fwd", signature(object="FLBiol", fishery="FLFishery",
   control="missing"),
-  
-  function(object, fishery, ..., effort_max=10, deviances=residuals,
-    residuals=FLQuant(1, dimnames=dimnames(m(object)))) {
+  function(object, fishery, ..., effort_max=100, deviances=residuals,
+    residuals=spwn(object) %=% 1, verbose=FALSE) {
     
     # PARSE ...
     args <- list(...)
@@ -532,17 +628,21 @@ setMethod("fwd", signature(object="FLBiol", fishery="FLFishery",
       stop("No fwdControl provided and no FLQuant targets given, cannot do anything!")
     
     # NAMES in qlevels?
-    if(!names(args) %in% .qlevels)
-      stop(
-      paste0("Names of input FLQuant(s) do not match current allowed targets: ",
-      paste(.qlevels, collapse=", ")))
+    nms <- names(args)
 
+    if(is.null(nms) || any(nms == "") || any(!nms %in% .qlevels))
+      stop(paste0("Names of input FLQuant(s) are not allowed targets: ",
+        paste(.qlevels, collapse=", ")))
+
+    # COERCE to FLQuants
     args <- FLQuants(args)
 
+    # CONVERT to fwdControl
     control <- as(args, "fwdControl")
 
+    # CALL fwd
     out <- fwd(object, fishery, control=control, deviances=deviances,
-      effort_max=effort_max)
+      effort_max=effort_max, verbose=verbose)
 
     return(out)
   }
@@ -554,22 +654,35 @@ setMethod("fwd", signature(object="FLBiol", fishery="FLFishery",
 #' @aliases fwd,FLStock,missing,fwdControl-method
 #' @examples
 #' data(ple4)
-#' # Hindcast with past rec and fbar
-#' hinf <- fwd(ple4, sr=rec(ple4)[, ac(1980:2017)],
+#'
+#' # FIT a Beverton-Holt stock-recruitment relationship
+#' srr <- fmle(as.FLSR(ple4, model=bevholt))
+#'
+#' # EXTEND the stock by 3 years, with biology and selectivity from the last 3
+#' fut <- stf(ple4, nyears=3, wts.nyears=3)
+#'
+#' # PROJECT at a constant Fbar of 0.2
+#' ctrl <- fwdControl(year=2018:2020, quant="fbar", value=0.2)
+#' proj <- fwd(fut, control=ctrl, sr=srr)
+#'
+#' # PROJECT with a fixed catch, capping Fbar at 1
+#' ctrl <- fwdControl(year=2018:2020, quant="catch", value=100000)
+#' proj <- fwd(fut, control=ctrl, sr=srr, maxF=1)
+#'
+#' # HINDCAST with past rec and fbar
+#' hind_f <- fwd(ple4, sr=rec(ple4)[, ac(1980:2017)],
 #'   control=fwdControl(year=1980:2017, value=fbar(ple4)[, ac(1980:2017)],
 #'   quant="fbar"))
-#' plot(FLStocks(PLE=ple4, FWD=hinf))
+#' plot(FLStocks(PLE=ple4, FWD=hind_f))
 
 setMethod("fwd", signature(object="FLStock", fishery="missing",
   control="fwdControl"),
   function(object, control, sr, maxF=4, deviances=residuals,
-    residuals=FLQuant(1, dimnames=dimnames(rec(object))), ...) {  
+    residuals=rec(object) %=% 1, ...) {  
 
     # COMPUTE first year and season in control
     fy <- which(ac(control$year[1]) == dimnames(m(object))$year)
     fs <- which(ac(control$season[1]) == dimnames(m(object))$season)
-
-    # TODO CHECK if seasons in object but not in control, stop()
 
     # FIND OUT starting time step
     if(fs == 1) {
@@ -634,6 +747,7 @@ setMethod("fwd", signature(object="FLStock", fishery="missing",
       }
       B@rec@params <- sr$params
     }
+
     Bs <- FLBiols(B=B)
     
     # COERCE to FLFisheries
@@ -731,8 +845,7 @@ setMethod("fwd", signature(object="FLStock", fishery="missing",
     control <- add_target_order_fls(control)
     
     # RUN
-    out <- fwd(Bs, Fs, control, deviances=FLQuants(B=deviances),
-      effort_max=100, ...)
+    out <- fwd(Bs, Fs, control, deviances=FLQuants(B=deviances), ...)
     
     # PARSE output
     Fc <- out$fisheries[[1]][[1]]
@@ -785,18 +898,18 @@ setMethod("fwd", signature(object="FLStock", fishery="missing",
   }
 ) # }}}
 
-# fwd(FLStock, ANY, missing, ...) {{{
+# fwd(FLStock, missing, missing) {{{
 
 #' @rdname fwd-methods
 #' @aliases fwd,FLStock,missing,missing-method
 #' @examples
-#' #' Hindcast with past rec and catch
-#' hind <- fwd(ple4, sr=rec(ple4)[, ac(1980:2017)],
+#' # HINDCAST with past rec and catch, targets given as named FLQuants
+#' hind_c <- fwd(ple4, sr=rec(ple4)[, ac(1980:2017)],
 #'   catch=catch(ple4)[, ac(1980:2017)])
 
-setMethod("fwd", signature(object="FLStock", fishery="ANY", control="missing"),
-  function(object, fishery=NULL, sr, maxF=4, deviances=residuals,
-    residuals=FLQuant(1, dimnames=dimnames(rec(object))), ...) {  
+setMethod("fwd", signature(object="FLStock", fishery="missing", control="missing"),
+  function(object, sr, maxF=4, deviances=residuals,
+    residuals=rec(object) %=% 1, ..., verbose=FALSE) {  
     
     # PARSE ...
     args <- list(...)
@@ -804,17 +917,6 @@ setMethod("fwd", signature(object="FLStock", fishery="ANY", control="missing"),
     # ERROR for ctrl
     if("ctrl" %in% names(args))
       stop("Did you mean to give me a fwdControl object? Use 'control=' instead.")
-    
-    # HACK: deal with f assigned to fishery, might fail
-    if(!missing(fishery)) {
-
-      if(!is(fishery, "FLQuant"))
-        stop("targets can only be of class FLQuant if no fwdControl is provided")
-      narg <- names(sys.calls()[[length(sys.calls())-1]])
-      narg <- narg[!narg %in% c("", "object", "sr", "deviances",
-        grep("^[f].*", .qlevels, value=TRUE, invert=TRUE))]
-      args[[narg]] <- fishery
-    }
 
     if (length(args) == 0) {
       
@@ -845,10 +947,6 @@ setMethod("fwd", signature(object="FLStock", fishery="ANY", control="missing"),
       return(res)
     }
     
-    # Does ... exist?
-    if(length(args) < 1)
-      stop("No fwdControl provided and no FLQuant targets given, cannot do anything!")
-
     # NAMES in qlevels?
     if(any(!names(args) %in% .qlevels))
       stop(paste0("Names of input FLQuant(s) do not match current allowed targets: ", paste(.qlevels, collapse=", ")))
@@ -858,26 +956,38 @@ setMethod("fwd", signature(object="FLStock", fishery="ANY", control="missing"),
     # COERCE to fwdControl
     control <- as(args, "fwdControl")
     
-    return(fwd(object=object, control=control, deviances=deviances, sr=sr, maxF=maxF))
+    return(fwd(object=object, control=control, deviances=deviances, sr=sr, maxF=maxF, verbose=verbose))
+  }
+) # }}}
+
+# fwd(FLStock, FLQuant, missing): friendly error {{{
+
+#' @rdname fwd-methods
+#' @aliases fwd,FLStock,FLQuant,missing-method
+setMethod("fwd", signature(object="FLStock", fishery="FLQuant", control="missing"),
+  function(object, fishery, control, ...) {
+    stop("An FLQuant was matched to 'fishery', which is not used with an ",
+      "FLStock. If you passed a target called 'f', name it 'fbar'. Targets ",
+      "must be named, e.g. fbar=, catch=.", call.=FALSE)
   }
 ) # }}}
 
 # fwd(FLStockR) {{{
 
 #' @rdname fwd-methods
-#' @details The fwd method for `FLStockR` object uses the stock-recruitment
-#' relationship defined in ther `@sr` slot for projections.
+#' @aliases fwd,FLStockR,missing,missing-method
+setMethod("fwd", signature(object="FLStockR", fishery="missing", control="missing"),
+  function(object, sr=sr(object), ...) {  
+    fwd(as(object, 'FLStock'), sr=sr, ...)
+  }
+)
 
+#' @rdname fwd-methods
+#' @aliases fwd,FLStockR,missing,fwdControl-method
 setMethod("fwd", signature(object="FLStockR", fishery="missing", control="fwdControl"),
   function(object, control, sr=sr(object), ...) { 
     fwd(as(object, 'FLStock'), sr=sr, control=control, ...)
   }
 )
 
-#' @rdname fwd-methods
-setMethod("fwd", signature(object="FLStockR", fishery="ANY", control="missing"),
-  function(object, fishery=NULL, sr=sr(object), ...) {  
-    fwd(as(object, 'FLStock'), sr=sr, ...)
-  }
-)
 # }}}

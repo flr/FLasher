@@ -9,17 +9,17 @@
 
 context("FLStock projections with target as FLQuant")
 
-# f=FLQuant is parsed properly
-test_that("Target f=FLQuant()",{
+# fbar=FLQuant is parsed properly
+test_that("Target fbar=FLQuant()",{
 
   data(ple4)
 
   target <- fbar(ple4)[, ac(2000:2017)]
 
-  res <- fwd(ple4, f=target,  sr=predictModel(model="geomean", 
+  res <- fwd(ple4, fbar=target,  sr=predictModel(model="geomean", 
     params=FLPar(a=yearMeans(rec(ple4)[, ac(2006:2008)]))))
 
-  res <- fwd(ple4, f=target,  sr=predictModel(model="geomean", 
+  res <- fwd(ple4, fbar=target,  sr=predictModel(model="geomean", 
     params=FLPar(a=yearMeans(rec(ple4)[, ac(2006:2008)]))),
     deviances=target * 0)
 

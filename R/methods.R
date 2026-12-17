@@ -356,7 +356,7 @@ setMethod("summary", signature(object="fwdControl"),
 #' @param result Object returned by the call to fwd()
 #' @param target fwdControl object with required targets
 #' @param simplify Return whole table or logical vector only, logical
-#' @param tolerance : numeric >= 0.  Differences smaller than `tolerance` are not reported.  The default value is `1e-7`.
+#' @param tolerance numeric >= sqrt(.Machine$double.eps).  Differences smaller than `tolerance` are not reported.  The default value is `1e-7`.
 #'
 #' @return A table of comparisons, one for each target, of class data.frame.
 #'
@@ -421,7 +421,8 @@ setMethod("compare", signature(result="FLStock", target="fwdControl"),
       
     # COMPARE value
     out[, "achieved"] <- mapply(function(x, y)
-      isTRUE(all.equal(rep(x, length.out=length(y)), y, tolerance=tolerance)),
+      isTRUE(all.equal(rep(x, length.out=length(y)), y,
+        tolerance=max(tolerance, sqrt(.Machine$double.eps)))),
       x=unname(split(unname(values), row(as.matrix(values)))),
       y=unname(lapply(res, c)))
 
@@ -445,8 +446,8 @@ setMethod("compare", signature(result="FLStock", target="fwdControl"),
 #' @rdname compare-methods
 
 setMethod("compare", signature(result="fwdControl", target="FLStock"),
-  function(result, target, ...) {
-    compare(target, result, ...)
+  function(result, target, simplify=FALSE, tolerance=1e-7) {
+    compare(target, result, simplify=simplify, tolerance=tolerance)
   })
 
 #' @rdname compare-methods
@@ -498,7 +499,8 @@ setMethod("compare", signature(result="FLBiol", target="fwdControl"),
 
     # COMPARE value
     out[, "achieved"] <- mapply(function(x, y)
-      isTRUE(all.equal(rep(x, length.out=length(y)), y, tolerance=tolerance)),
+      isTRUE(all.equal(rep(x, length.out=length(y)), y, 
+        tolerance=max(tolerance, sqrt(.Machine$double.eps)))),
       unname(split(unname(values), row(as.matrix(values)))),
       unname(lapply(res, c)))
 

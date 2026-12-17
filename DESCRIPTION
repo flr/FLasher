@@ -32,6 +32,7 @@ Suggests:
   rmarkdown,
   covr
 Collate:
+  FLasher.R
   classes.R
   generics.R
   accessors.R

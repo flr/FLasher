@@ -23,6 +23,8 @@
 #'
 #' @param from Object to be coerced into one of another class.
 #' @param to Name of the output class, *character*.
+#' @param strict Logical. Whether to perform strict coercion.
+#'   See [methods::as()] for details.
 #'
 #' @return An object of the requested class.
 #'
@@ -137,9 +139,9 @@ setAs("FLQuants", "fwdControl",
 		}
 } ) # }}}
 
-#' @rdname coerce
-
 # list(FLQuants) -> fwdControl {{{
+
+#' @rdname coerce
 setAs("list", "fwdControl",
   function(from) {
 
@@ -165,9 +167,9 @@ setAs("list", "fwdControl",
 )
 # }}}
 
+# FLBiol -> FLBiolcpp list {{{
 #' @rdname coerce
 
-# FLBiol -> FLBiolcpp list {{{
 setAs("FLBiol", "list",
   function(from) {
 
@@ -178,9 +180,9 @@ setAs("FLBiol", "list",
   })
 # }}}
 
+# fwdControl -> FLQuant {{{
 #' @rdname coerce
 
-# fwdControl -> FLQuant {{{
 setAs("fwdControl", "FLQuant",
   function(from) {
 

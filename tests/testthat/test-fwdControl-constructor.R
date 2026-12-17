@@ -1,8 +1,6 @@
 # Maintainer: Finlay Scott, JRC
 # Distributed under the terms of the European Union Public Licence (EUPL) V.1.1.
 
-context("fwdControl constructors")
-
 test_that("list constructor - single iter",{
     nyears <- round(runif(1,min=5,max=15))
     inityear <- round(runif(1,min=1990,max=2000)) 
