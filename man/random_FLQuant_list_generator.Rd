@@ -19,7 +19,7 @@ A list of FLQuant objects
 \description{
 Generate a list of FLQuant objects filled with normally distributed random numbers with a mean of 0.
 FLQuant objects can be randomly sized, depening on arguments passed to random_FLQuant_generator().
-Used for automatic testing, particularly of the FLQuant7_base<T> class in CPP.
+Used for automatic testing, particularly of the FLQuant7_base\if{html}{\out{<T>}} class in CPP.
 }
 \examples{
 flq_list <- random_FLQuant_list_generator()

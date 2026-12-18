@@ -30,6 +30,7 @@ enum fwdControlTargetType {
     target_indb,
     target_ssb_spawn,
     target_ssb_flash,
+    target_ssb_next,
     target_biomass_start,
     target_biomass_end,
     target_biomass_spawn,

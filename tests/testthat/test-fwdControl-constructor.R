@@ -1,11 +1,6 @@
 # Maintainer: Finlay Scott, JRC
 # Distributed under the terms of the European Union Public Licence (EUPL) V.1.1.
 
-context("fwdControl constructors")
-
-source("expect_funs.R")
-
-
 test_that("list constructor - single iter",{
     nyears <- round(runif(1,min=5,max=15))
     inityear <- round(runif(1,min=1990,max=2000)) 
@@ -365,4 +360,3 @@ list(year=2012, quant="catch", fishery=2, value=runif(5))
 fwdControl(
 data.frame(year=2012, quant="catch", fishery=1:2, value=runif(2))
 )
-

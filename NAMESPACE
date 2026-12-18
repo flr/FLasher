@@ -1,9 +1,8 @@
 useDynLib(FLasher)
+import(methods)
+import(ggplot2, except = "%+%")
 import(FLCore)
 import(ggplotFL)
-importFrom(ggplot2,
-  "geom_vline",
-  "annotate")
 import(FLFishery)
 importFrom(Rcpp,
   "evalCpp")
@@ -49,7 +48,8 @@ export(
   "random_FLFisheries_generator",
   "random_fwdBiols_list_generator",
   "random_fwdControl_generator",
-  "ssb_flash"
+  "ssb_flash",
+  "ssb_next"
 )
 
 exportMethods(

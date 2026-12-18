@@ -150,17 +150,14 @@ setClass("catchBlock",
 #' @name FCBDrawing
 #' @rdname FCBDrawing
 #' @aliases FCBDrawing FCBDrawing-class
-#'
-#' @section Slots:
-#'     \describe{
-#'     \item{biolBlocks}{A list of \link{biolBlock}s}
-#'     \item{fisheryBlocks}{A list of \link{fisheryBlock}s}
-#'     \item{catchBlocks}{A list of \link{catchBlock}s}
-#'     \item{CBConnectors}{A list of coordinates connecting catches and biols}
-#'     \item{FCB}{The FCB matrix}
-#' }
+#' @slot biolBlocks A list of [biolBlock]s.
+#' @slot fisheryBlocks A list of [fisheryBlock]s.
+#' @slot catchBlocks A list of [catchBlock]s.
+#' @slot CBConnectors Coordinates connecting catches and biols.
+#' @slot FCB The FCB matrix.
 #' @author Finlay Scott - EC JRC.
 #' @keywords classes
+
 setClass("FCBDrawing",
     representation(
         biolBlocks = "list",
@@ -181,7 +178,7 @@ setClass("FCBDrawing",
 #'
 #' Used to draw individual components or the whole FCB matrix
 #'
-#' @param object The object - link{basicBlock}, link{biolBlock}, link{fisheryBlock}, link{catchBlock}, link{matrix}, link{FCBDrawing}
+#' @param object The object, `basicBlock`, `biolBlock`, `fisheryBlock`, `catchBlock`, `matrix`, `FCBDrawing`
 #' @param fisheryNames A vector of names of the FLFishery blocks
 #' @param catchNames A vector of names of the FLCatch blocks
 #' @param biolNames A vector of names of the FLBiol blocks

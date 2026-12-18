@@ -6,7 +6,7 @@
 \alias{[<-,fwdControl,ANY,ANY,ANY-method}
 \alias{$,fwdControl-method}
 \alias{$<-,fwdControl,vector-method}
-\alias{$<-,fwdControl,AsIs-method}
+\alias{$<-,fwdControl,ANY-method}
 \title{Set and replacement accessors for fwdControl}
 \usage{
 \S4method{[}{fwdControl,ANY,ANY,ANY}(x, i, j)
@@ -19,7 +19,7 @@
 
 \S4method{$}{fwdControl,vector}(x, name) <- value
 
-\S4method{$}{fwdControl,AsIs}(x, name) <- value
+\S4method{$}{fwdControl,ANY}(x, name) <- value
 }
 \arguments{
 \item{x}{A fwdControl object}

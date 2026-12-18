@@ -10,15 +10,15 @@ A class for drawing a biological stock
 }
 \section{Slots}{
 
-    \describe{
-    \item{height}{height of box}
-    \item{width}{width of box}
-    \item{x_centre}{x coordinate of centre of box}
-    \item{y_centre}{y coordinate of centre of box}
-    \item{name}{text to go in the box}
-    \item{name_cex}{size of text to go in the box}
-    \item{neck_length}{neck length}
-    \item{circle_cex}{size of the circle bit}
+\describe{
+\item{height}{height of box}
+\item{width}{width of box}
+\item{x_centre}{x coordinate of centre of box}
+\item{y_centre}{y coordinate of centre of box}
+\item{name}{text to go in the box}
+\item{name_cex}{size of text to go in the box}
+\item{neck_length}{neck length}
+\item{circle_cex}{size of the circle bit}
 }
 }
 

@@ -23,7 +23,7 @@
 
 \item{fill}{Colour to fill projection years background}
 
-\item{...}{Any other argument to be passed to [ggplotFL::plot]}
+\item{...}{Any other argument to be passed to plot}
 }
 \description{
 plot methods that highlight years in fwdControl

@@ -176,7 +176,7 @@ setMethod("$<-", signature(x="fwdControl", value="vector"),
 )
 
 #' @rdname fwdControl-accessors
-setMethod("$<-", signature(x="fwdControl", value="AsIs"),
+setMethod("$<-", signature(x="fwdControl", value="ANY"),
   function(x, name, value) {
     x@target <- do.call("$<-", list(x=x@target, name=name, value=value))
     return(x)
@@ -356,6 +356,7 @@ setMethod("summary", signature(object="fwdControl"),
 #' @param result Object returned by the call to fwd()
 #' @param target fwdControl object with required targets
 #' @param simplify Return whole table or logical vector only, logical
+#' @param tolerance numeric >= sqrt(.Machine$double.eps).  Differences smaller than `tolerance` are not reported.  The default value is `1e-7`.
 #'
 #' @return A table of comparisons, one for each target, of class data.frame.
 #'
@@ -380,7 +381,7 @@ setMethod("summary", signature(object="fwdControl"),
 #' compare(run, control, simplify=TRUE)
 
 setMethod("compare", signature(result="FLStock", target="fwdControl"),
-  function(result, target, simplify=FALSE) {
+  function(result, target, simplify=FALSE, tolerance=1e-7) {
 
     out <- target(target)[, c("year", "season", "unit", "quant")]
 
@@ -413,23 +414,46 @@ setMethod("compare", signature(result="FLStock", target="fwdControl"),
         do.call(x, list(result))[, ac(y)],
         quants[idx], relyears[idx], SIMPLIFY=FALSE)
     }
+
+    # COMPUTE each distinct quantity once
+    uq <- unique(quants)
+    full <- lapply(setNames(uq, uq), function(q) do.call(q, list(result)))
+
+    # INDEX by position, bypassing FLQuant `[` dispatch
+    res <- Map(function(q, y, s) {
+      a <- full[[q]]@.Data
+      dn   <- dimnames(a)
+      a[, match(ac(y), dn$year), , match(ac(s), dn$season), , , drop=TRUE]
+    }, quants, years, seasons)
     
     # COMPUTE results by year
-    res <- Map(function(x, y, z) do.call(x, list(result))[, ac(y), , ac(z)],
-      quants, years, seasons)
+    #res <- Map(function(x, y, z) do.call(x, list(result))[, ac(y), , ac(z)],
+    #  quants, years, seasons)
       
     # COMPARE value
-    out[, "achieved"] <- mapply(function(x, y) isTRUE(all.equal(x, y)),
-      unname(split(unname(values), row(as.matrix(values)))), unname(lapply(res, c)))
+    out[, "achieved"] <- mapply(function(x, y)
+      isTRUE(all.equal(rep(x, length.out=length(y)), y,
+        tolerance=max(tolerance, sqrt(.Machine$double.eps)))),
+      x=unname(split(unname(values), row(as.matrix(values)))),
+      y=unname(lapply(res, c)))
 
     # COMPARE limits
-    idx <- is.na(iters(target)[, "value",])
-    if(any(idx)) {
-      mins <- iters(target)[, "min",]
-      maxs <- iters(target)[, "max",]
+    iv <- iters(target)
+    nt <- dim(iv)[1]
+    vals <- matrix(iv[, "value", , drop=FALSE], nrow=nt)
+    mins <- matrix(iv[, "min", , drop=FALSE], nrow=nt)
+    maxs <- matrix(iv[, "max", , drop=FALSE], nrow=nt)
 
-      # MATCH min/max
-      out[idx, "achieved"] <- res[idx] >= mins[idx] && res[idx] <= maxs[idx]
+    tol <- max(tolerance, sqrt(.Machine$double.eps))
+
+    # LIMIT rows: no value in any iter
+    for(i in which(apply(is.na(vals), 1, all))) {
+      r <- res[[i]]
+      ok <- rep(TRUE, length(r))
+      # only the bound(s) present on this row apply
+      if(!all(is.na(mins[i,]))) ok <- ok & r >= mins[i,] - tol
+      if(!all(is.na(maxs[i,]))) ok <- ok & r <= maxs[i,] + tol
+      out$achieved[i] <- isTRUE(all(ok))
     }
 
     if(simplify)
@@ -442,15 +466,15 @@ setMethod("compare", signature(result="FLStock", target="fwdControl"),
 #' @rdname compare-methods
 
 setMethod("compare", signature(result="fwdControl", target="FLStock"),
-  function(result, target) {
-    compare(target, result)
+  function(result, target, simplify=FALSE, tolerance=1e-7) {
+    compare(target, result, simplify=simplify, tolerance=tolerance)
   })
 
 #' @rdname compare-methods
 #' @param fishery FLFishery oir FKFisheries object
 
 setMethod("compare", signature(result="FLBiol", target="fwdControl"),
-  function(result, target, fishery, simplify=FALSE) {
+  function(result, target, fishery, simplify=FALSE, tolerance=1e-7) {
 
     out <- target(target)[, c("year", "season", "unit", "quant", "fishery",
       "catch", "biol")]
@@ -494,8 +518,11 @@ setMethod("compare", signature(result="FLBiol", target="fwdControl"),
     # COMBINED  
 
     # COMPARE value
-    out[, "achieved"] <- mapply(function(x, y) isTRUE(all.equal(x, y)),
-      unname(split(unname(values), row(as.matrix(values)))), unname(lapply(res, c)))
+    out[, "achieved"] <- mapply(function(x, y)
+      isTRUE(all.equal(rep(x, length.out=length(y)), y, 
+        tolerance=max(tolerance, sqrt(.Machine$double.eps)))),
+      unname(split(unname(values), row(as.matrix(values)))),
+      unname(lapply(res, c)))
 
     # COMPARE limits
     idx <- is.na(iters(target)[,"value",])
@@ -557,13 +584,131 @@ setMethod("partialF", signature(object="FLBiol", fisheries="FLFisheries"),
 ) # }}}
 
 # ssb_flash {{{
-ssb_flash <- function(x) {
-  # Works only if mat[1] = 0
-  stock.n(x)[] <- survivors(x)
-  ssb(x)
-} # }}}
+
+#' Spawning stock biomass at the start of the following year
+#'
+#' Compute spawning stock biomass (SSB) for an
+#' \code{\link[FLCore:FLStock-class]{FLStock}}, optionally projecting the
+#' stock one year ahead from the survivors of the final data year.
+#'
+#' \code{ssb_flash} dispatches between the two calculations. If
+#' \code{m.spwn} is zero in every cell, it returns \code{ssb_next}; otherwise
+#' it returns the plain \code{\link[FLCore]{ssb}} of \code{x}.
+#'
+#' \code{ssb_next} extends \code{x} by one year with
+#' \code{\link[FLCore]{fwdWindow}} (\code{nsq = 1}, so biology and selectivity
+#' in the new year are copied from the last data year). Numbers-at-age in the
+#' new year are filled with \code{\link[FLCore]{survivors}} of \code{x} for
+#' ages above the first, and the first age is set to \code{rec}. SSB is then
+#' computed with \code{\link[FLCore]{ssb}}, the first year is dropped, and
+#' the year dimnames are shifted back by one. The result has the same year
+#' range as \code{x}, but each value is the SSB in the \emph{following} year.
+#'
+#' @section Warning:
+#' The two branches of \code{ssb_flash} return quantities with different
+#' timing. \code{ssb_next} gives SSB in year \eqn{t + 1} labelled as year
+#' \eqn{t}; \code{ssb} gives SSB in year \eqn{t} labelled as year \eqn{t}.
+#'
+#' @param x An \code{\link[FLCore:FLStock-class]{FLStock}} with
+#'   \code{\link[FLCore]{stock.n}}, \code{\link[FLCore]{stock.wt}},
+#'   \code{\link[FLCore]{mat}}, \code{\link[FLCore]{m}},
+#'   \code{\link[FLCore]{m.spwn}}, \code{\link[FLCore]{harvest}} and
+#'   \code{\link[FLCore]{harvest.spwn}} populated.
+#' @param rec Recruitment (age-1 abundance) in the projected year, in the same
+#'   units as \code{stock.n(x)}. Defaults to 0, which is only valid when the
+#'   first age is immature; if \code{mat(x)} at the first age is above 0 and
+#'   \code{rec} is not supplied, \code{ssb_next} stops with an error.
+#'
+#' @return An \code{\link[FLCore:FLQuant-class]{FLQuant}} of SSB.
+#'
+#' @seealso \code{\link[FLCore]{ssb}}, \code{\link[FLCore]{survivors}},
+#'   \code{\link[FLCore]{fwdWindow}}, \code{\link[FLCore]{dims}},
+#'   \code{\link{fwd}}, \code{\link{fwdControl}},
+#'   \code{\link[FLCore:FLStock-class]{FLStock}}
+#'
+#' @rdname ssb_flash
+#' @examples
+#' data(ple4)
+#' # Same values as m.spwn(ple4) is 0
+#' ssb_next(ple4)
+#' ssb_flash(ple4)
+#' # Changing it makes ssb_flash return the current year's SSB
+#' m.spwn(ple4) <- 0.5
+#' ssb_flash(ple4)
+#' ssb_next(ple4)
+#' ssb(ple4)
+
+ssb_flash <- function(x, rec = 0) {
+
+  if(all(m.spwn(x) == 0))
+     return(ssb_next(x, rec=rec))
+  else
+    return(ssb(x))
+}
+# }}}
+
+# ssb_next {{{
+
+#' @rdname ssb_flash
+ssb_next <- function(x, rec = 0) {
+
+  # EXTEND by one year
+  y <- fwdWindow(x, end=dims(x)$maxyear + 1, nsq=1)
+
+  # ASSIGN survivors
+  stock.n(y)[-1, -1] <- survivors(x)[-1, ]
+
+  # WARN if firest age is mature and rec is missing
+  if(any(mat(x)[1,] > 0) && missing(rec))
+    stop("ssb_next: age-1 abundance in maxyear + 1 is NA; rec must be given") 
+  
+  # SET rec
+  stock.n(y)[1,] <- rec
+
+  # COMPUTE ssb
+  res <- ssb(y)[, -1]
+  
+  # ADJUST dimnames
+  dimnames(res)$year <- an(dimnames(res)$year) - 1
+
+  return(res)
+}
+# }}}
 
 # merge {{{
+
+#' Merge two or more fwdControl objects
+#'
+#' Combines several `fwdControl` objects into one by stacking their `target`
+#' tables and joining their `iters` arrays along the first (row) dimension.
+#'
+#' Despite its name, this is a row-wise concatenation (like `rbind`), not a
+#' key-based join. Rows are kept in the order the objects are supplied.
+#'
+#' If the objects differ in number of iterations, they must be compatible:
+#' every object must have either 1 or N iterations, with a single N. Objects
+#' with 1 iteration are propagated to N.
+#'
+#' @param x A [fwdControl-class] object.
+#' @param y A [fwdControl-class] object.
+#' @param ... Further [fwdControl-class] objects to merge.
+#'
+#' @return A [fwdControl-class] object whose `target` has `sum(nrow(target))`
+#'   rows and whose `iters` is an array of dimensions
+#'   `[total rows, 3 (min, value, max), max iters]`.
+#'
+#' @details Row order in the output follows the order of the arguments.
+#'
+#' @name merge
+#' @rdname merge-fwdControl
+#' @aliases merge,fwdControl,fwdControl-method
+#'
+#' @seealso [fwdControl()], [propagate()]
+#'
+#' @examples
+#' ctl1 <- fwdControl(year=2010:2015, quant="f", value=seq(1, 1.3, length=6))
+#' ctl2 <- fwdControl(year=2010:2015, quant="catch", max=10000)
+#' merge(ctl1, ctl2)
 
 setMethod("merge", signature(x="fwdControl", y="fwdControl"),
   function(x, y, ...) {

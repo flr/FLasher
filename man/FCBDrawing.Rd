@@ -32,14 +32,17 @@ Has to figure out the height, width and positions of the FCB components
 }
 \section{Slots}{
 
-    \describe{
-    \item{biolBlocks}{A list of \link{biolBlock}s}
-    \item{fisheryBlocks}{A list of \link{fisheryBlock}s}
-    \item{catchBlocks}{A list of \link{catchBlock}s}
-    \item{CBConnectors}{A list of coordinates connecting catches and biols}
-    \item{FCB}{The FCB matrix}
-}
-}
+\describe{
+\item{\code{biolBlocks}}{A list of \link{biolBlock}s.}
+
+\item{\code{fisheryBlocks}}{A list of \link{fisheryBlock}s.}
+
+\item{\code{catchBlocks}}{A list of \link{catchBlock}s.}
+
+\item{\code{CBConnectors}}{Coordinates connecting catches and biols.}
+
+\item{\code{FCB}}{The FCB matrix.}
+}}
 
 \author{
 Finlay Scott - EC JRC.

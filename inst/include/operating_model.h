@@ -91,6 +91,7 @@ class operatingModel {
         FLQuantAD biomass_spawn(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const;
         FLQuantAD ssb_flash(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max); // not const as projects
         FLQuantAD biomass_flash(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max); // not const as projects
+        FLQuantAD ssb_next(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max); // not const as projects
 
         // Extract total catches / landings / discards from a biol - not calculated from effort
         FLQuantAD landings(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const;

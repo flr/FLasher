@@ -18,7 +18,7 @@ An FLCatches objects
 }
 \description{
 Generates a list of identically sized FLCatch objects filled with normally distributed random numbers with a mean of 0.
-Used for automatic testing, particularly of the FLCatches_base<T> class in CPP.
+Used for automatic testing, particularly of the FLCatches_base\if{html}{\out{<T>}} class in CPP.
 }
 \examples{
 flcs <- random_FLCatches_generator()

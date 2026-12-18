@@ -7,10 +7,11 @@
 \alias{fwd,FLBiol,FLFisheries,fwdControl-method}
 \alias{fwd,FLBiol,FLFishery,fwdControl-method}
 \alias{fwd,FLBiol,FLFishery,missing-method}
-\alias{fwd,FLBiols,FLFisheries,missing-method}
 \alias{fwd,FLStock,missing,fwdControl-method}
-\alias{fwd,FLStock,ANY,missing-method}
 \alias{fwd,FLStock,missing,missing-method}
+\alias{fwd,FLStock,FLQuant,missing-method}
+\alias{fwd,FLStockR,missing,missing-method}
+\alias{fwd,FLStockR,missing,fwdControl-method}
 \title{Method for running fishery projections}
 \usage{
 \S4method{fwd}{FLBiols,FLFisheries,fwdControl}(
@@ -32,7 +33,7 @@
   fishery,
   control,
   deviances = residuals,
-  residuals = FLQuant(1, dimnames = dimnames(rec(object))),
+  residuals = spwn(object) \%=\% 1,
   ...
 )
 
@@ -40,9 +41,10 @@
   object,
   fishery,
   ...,
-  effort_max = 10,
+  effort_max = 100,
   deviances = residuals,
-  residuals = FLQuant(1, dimnames = dimnames(m(object)))
+  residuals = spwn(object) \%=\% 1,
+  verbose = FALSE
 )
 
 \S4method{fwd}{FLStock,missing,fwdControl}(
@@ -51,75 +53,194 @@
   sr,
   maxF = 4,
   deviances = residuals,
-  residuals = FLQuant(1, dimnames = dimnames(rec(object))),
+  residuals = rec(object) \%=\% 1,
   ...
 )
 
-\S4method{fwd}{FLStock,ANY,missing}(
+\S4method{fwd}{FLStock,missing,missing}(
   object,
-  fishery = NULL,
   sr,
   maxF = 4,
   deviances = residuals,
-  residuals = FLQuant(1, dimnames = dimnames(rec(object))),
-  ...
+  residuals = rec(object) \%=\% 1,
+  ...,
+  verbose = FALSE
 )
+
+\S4method{fwd}{FLStock,FLQuant,missing}(object, fishery, control, ...)
+
+\S4method{fwd}{FLStockR,missing,missing}(object, sr = sr(object), ...)
+
+\S4method{fwd}{FLStockR,missing,fwdControl}(object, control, sr = sr(object), ...)
 }
 \arguments{
-\item{object}{An FLStock, an FLBiol or an FLBiols object.}
+\item{object}{The object to project: an \code{FLStock}, \code{FLStockR}, \code{FLBiol} or
+\code{FLBiols}. It must already contain the years to be projected.}
 
-\item{fishery}{If object is an FLBiol(s), a FLFishery(ies). Else this argument is ignored.}
+\item{fishery}{An \code{FLFishery} or \code{FLFisheries} if \code{object} is an \code{FLBiol(s)}.
+Not used with \code{FLStock} and \code{FLStockR}. A target called \code{f} is matched by R
+to this argument and rejected with an error; name F targets \code{fbar}.}
 
-\item{control}{A fwdControl object.}
+\item{control}{A \code{\link[=fwdControl]{fwdControl()}} object defining the targets.}
 
-\item{effort_max}{Sets a maximum effort limit by fishery as a multiplier over the maximum observed effort.}
+\item{effort_max}{Maximum effort allowed in each fishery, as a multiplier of
+the highest effort (across iterations) in the year before the first year in
+\code{control}. A single value or one value per fishery. The default is
+\code{rep(100, length(fishery))}.
+methods, which do not accept it.}
 
-\item{deviances}{An FLQuant of deviances for the stock recruitment relationship (if object is an FLStock).}
+\item{deviances}{Multiplicative deviances on recruitment (a value of 1 means
+no deviance), as an \code{FLQuant} for \code{FLStock} and \code{FLBiol}, or a named
+\code{FLQuants} for \code{FLBiols}, whose names must match those of \code{object}. The
+default is 1 for all years. \code{NA}s are set to 1.}
 
-\item{residuals}{Old argument name for deviances, to be deleted}
+\item{residuals}{\strong{Deprecated}, old name of \code{deviances}.}
 
-\item{...}{Stormbending.}
+\item{verbose}{Logical. If \code{TRUE}, warn about targets the solver could not
+meet, giving the control rows and iterations affected. Defaults
+to \code{FALSE}.}
 
-\item{sr}{a predictModel, FLSR or list that describes the stock recruitment relationship (if object is an FLStock). Also an FLQuant with actual recruitment values.}
+\item{...}{Additional arguments. For \code{FLStock} methods without a \code{control},
+named \code{FLQuant} targets, such as \verb{fbar=} or \verb{catch=}. For the
+\code{FLBiol(s)}/\code{FLFishery(ies)} wrappers and \code{FLStockR}, passed to the method
+they call.}
 
-\item{maxF}{Maximum yearly fishing mortality, when called on an FLStock object.}
+\item{sr}{Stock-recruitment relationship, for \code{FLStock} (required) and
+\code{FLStockR} (default \code{sr(object)}). One of a \code{predictModel}, an \code{FLSR}, an
+\code{FLBRP}, a \code{list} with elements \code{model} (a character, or a formula) and
+\code{params}, or an \code{FLQuant} of recruitment values, which are then used as
+given.}
+
+\item{maxF}{Maximum fishing mortality (Fbar over \code{minfbar} to \code{maxfbar})
+allowed in each timestep. Used only by the \code{FLStock} methods, as an upper
+bound on timesteps whose target is not \code{f} or \code{fbar}. A single numeric
+value, or \code{NULL} to impose no limit.}
 }
 \value{
-Either an FLStock, or a list of FLFishery and FLBiol objects.
+\itemize{
+\item \code{FLStock} and \code{FLStockR} methods: an \code{FLStock} with landings, discards,
+catch (all with their \code{.n} and \code{.wt}), \code{stock.n}, \code{stock} and \code{harvest}
+updated in the projection years.
+\item \code{fwd(FLBiols, FLFisheries, fwdControl)} and
+\code{fwd(FLBiols, FLFishery, fwdControl)}: a list with elements \code{biols}
+(\code{FLBiols}), \code{fisheries} (\code{FLFisheries}, or a single \code{FLFishery} for the
+second method), \code{control} (the \code{fwdControl} as used by the solver, with
+years converted to positions and iterations with all-\code{NA} targets dropped)
+and \code{flag} (solver return codes, 1 meaning the target was solved).
+\item \code{fwd(FLBiol, FLFisheries, fwdControl)}: a list with elements \code{biol} and
+\code{fisheries}.
+\item \code{fwd(FLBiol, FLFishery, ...)}: a list with elements \code{biol} and \code{fishery}.
+}
 }
 \description{
-fwd() projects the fishery through time and attempts to hit the specified
-targets by finding the appropriate fishing effort.
+\code{fwd()} projects a stock, or a set of biological populations and the
+fisheries that exploit them, forward in time so that the targets set in a
+\code{\link[=fwdControl]{fwdControl()}} object are met. For every timestep the solver finds the
+fishing effort of each fishery (or the equivalent F multiplier, if \code{object}
+is an \code{FLStock}) that hits those targets.
 }
 \details{
-A projection is run on either an FLStock object (for a single species, single
-fishery projection), or a pair of FLBiol(s) and FLFishery(ies) objects
-(for more advanced mixed fisheries projections).
+A projection is run on either an \link[FLCore:FLStock]{FLCore::FLStock} (single stock, single
+fishery) or on \link[FLCore:FLBiol]{FLCore::FLBiol}s and \link[FLFishery:FLFishery]{FLFishery::FLFishery}s
+(mixed-fisheries projections).
 
-The projection is controlled by the fwdControl object (although it is also
-possible to control the projection of an FLStock using a different interface).
-In each timestep of the projection, the fishing effort of each FLFishery (or
-the equivalent F  multiplier if object is an FLStock) is found so that the
-targets specified in the fwdControl object are hit.
-
-For more details and examples, see the vignettes in the package and also the
-tutorial at: http://www.flrproject.org/doc/Forecasting_on_the_Medium_Term_for_advice_using_FLasher.html
+The projection is controlled by a \code{\link[=fwdControl]{fwdControl()}} object, which defines what
+is to be hit (catch, fbar, ssb, effort, ...), when, and by which fishery,
+catch or biol. Targets can be absolute or relative to a previous year, and
+can carry minimum and maximum bounds. See \code{\link[=fwdControl]{fwdControl()}} for the full list of
+target quantities and columns. An \code{FLStock} can also be projected without a
+\code{fwdControl}, by passing named \code{FLQuant} targets (e.g. \verb{catch=}) instead.
+\subsection{Methods}{
+\itemize{
+\item \code{fwd(FLStock, missing, fwdControl)}: single-stock projection. \code{sr} is
+required.
+\item \code{fwd(FLStock, missing, missing)}: as above, but targets are given as named
+\code{FLQuant}s in \code{...}, which are converted to a \code{fwdControl}. If no target is
+given at all, the stock numbers are moved forward one year (survivors of
+the final year plus recruitment from \code{sr}) and the object returned is
+windowed to \code{minyear + 1} to \code{maxyear + 1}, with only \code{stock.n} updated.
+In this case \code{sr} can also be a numeric, \code{FLPar} or \code{FLQuant}.
+\item \code{fwd(FLStockR, ...)}: calls the \code{FLStock} method on the object coerced to
+\code{FLStock}, using the stock-recruitment relationship stored in its \code{sr} slot
+unless \code{sr} is given.
+\item \code{fwd(FLBiols, FLFisheries, fwdControl)}: the core method, to which all
+others delegate.
+\item \code{fwd(FLBiols, FLFishery, fwdControl)}, \code{fwd(FLBiol, FLFisheries, fwdControl)} and \code{fwd(FLBiol, FLFishery, fwdControl)}: convenience wrappers
+that coerce their inputs to \code{FLBiols} and/or \code{FLFisheries} and call the
+core method.
+\item \code{fwd(FLBiol, FLFishery, missing)}: as above, with targets given as named
+\code{FLQuant}s in \code{...}.
 }
+
+For more details and examples, see the vignettes in the package and the
+tutorial at
+\url{http://www.flrproject.org/doc/Forecasting_on_the_Medium_Term_for_advice_using_FLasher.html}.
+}
+}
+\section{Behaviour worth knowing}{
+
+\itemize{
+\item \strong{Required inputs.} Projection stops with an error if there are \code{NA}s in
+the \code{m}, \code{mat} or \code{wt} slots of an \code{FLBiol}, or in \code{landings.n},
+\code{landings.wt}, \code{discards.n}, \code{discards.wt} or \code{catch.sel} of an \code{FLCatch},
+in the control years. For an \code{FLStock}, \code{m}, \code{stock.n} and \code{stock.wt} must
+be present in the timestep preceding the first one in the control, and
+\code{discards.n} and \code{discards.wt} in all projection years (set them to zero if
+there are no discards).
+\item \strong{Recruitment.} If the parameters of the stock-recruitment relationship
+have a \code{year} dimension they must cover all control years and, when the
+biology extends beyond the last control year, the year after it.
+\code{deviances} must cover all control years.
+\item \strong{Seasons and areas.} All biols and fisheries must have the same number of
+seasons, and only a single area is currently supported.
+\item \strong{Zero targets.} Zero-valued targets are replaced by
+\code{sqrt(.Machine$double.eps)}. If all targets are zero and all are of type
+\code{fbar}, \code{catch} or \code{effort}, \code{effort_max} is set to zero.
+\item \strong{Iterations.} Iterations in which every target is \code{NA} are not run. Their
+stock numbers in the control years are set to 1e-8 and their effort,
+\code{landings.n} and \code{discards.n} to \code{NA}.
+\item \strong{Age 0.} If the youngest age is 0, natural mortality at age 0 is reduced,
+in the copy passed to the solver, by the settlement fraction
+(\code{range(biol, "settle")}) or, if that is \code{NA}, by \code{spwn}.
+\item \strong{Failed targets.} The solver does not stop when a target cannot be met.
+Unsolved targets are only reported, as a warning, if \code{verbose=TRUE};
+otherwise check the \code{flag} element of the output (1 means solved). A
+warning is always issued if the effort limit set by \code{effort_max} is
+reached.
+}
+}
+
 \examples{
 data(ple4)
-# Hindcast with past rec and fbar
-hinf <- fwd(ple4, sr=rec(ple4)[, ac(1980:2017)],
+
+# FIT a Beverton-Holt stock-recruitment relationship
+srr <- fmle(as.FLSR(ple4, model=bevholt))
+
+# EXTEND the stock by 3 years, with biology and selectivity from the last 3
+fut <- stf(ple4, nyears=3, wts.nyears=3)
+
+# PROJECT at a constant Fbar of 0.2
+ctrl <- fwdControl(year=2018:2020, quant="fbar", value=0.2)
+proj <- fwd(fut, control=ctrl, sr=srr)
+
+# PROJECT with a fixed catch, capping Fbar at 1
+ctrl <- fwdControl(year=2018:2020, quant="catch", value=100000)
+proj <- fwd(fut, control=ctrl, sr=srr, maxF=1)
+
+# HINDCAST with past rec and fbar
+hind_f <- fwd(ple4, sr=rec(ple4)[, ac(1980:2017)],
   control=fwdControl(year=1980:2017, value=fbar(ple4)[, ac(1980:2017)],
   quant="fbar"))
-plot(FLStocks(PLE=ple4, FWD=hinf))
-#' Hindcast with past rec and catch
-hind <- fwd(ple4, sr=rec(ple4)[, ac(1980:2017)],
+plot(FLStocks(PLE=ple4, FWD=hind_f))
+# HINDCAST with past rec and catch, targets given as named FLQuants
+hind_c <- fwd(ple4, sr=rec(ple4)[, ac(1980:2017)],
   catch=catch(ple4)[, ac(1980:2017)])
 }
 \seealso{
-\link{FLComp}
+\code{\link[=fwdControl]{fwdControl()}}, \link[FLCore:FLStock]{FLCore::FLStock}, \link[FLCore:FLBiol]{FLCore::FLBiol},
+\link[FLFishery:FLFishery]{FLFishery::FLFishery}
 }
 \author{
 The FLR Team
 }
-\keyword{classes}
+\keyword{methods}

@@ -1,3 +1,13 @@
+# FLasher 0.7.4
+
+## BUG FIXES
+
+- coerce from FLQuants to fwdControl, now works for objects with N vs. 1 iter
+
+## BUG FIXES
+
+- Params of SRR models in C++ are extracted by order. They are mow reordered to make order match that of arguments to R logl function for that model.
+
 # FLasher 0.7.3
 
 ## BUG FIXES
@@ -47,6 +57,7 @@
 ## NEW FEATURES
 
 - fwdControl(FLQuant) also accepts extra target arguments (e.g. relYear).
+
 # FLasher 0.6.0
 
 ## NEW FEATURES

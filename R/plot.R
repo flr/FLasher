@@ -17,7 +17,7 @@
 #' @param x FlStock object to plot
 #' @param y fwdControl from which to extract year ranges
 #' @param fill Colour to fill projection years background
-#' @param ... Any other argument to be passed to [ggplotFL::plot]
+#' @param ... Any other argument to be passed to plot
 #' @examples
 #' data(ple4)
 #' control <- fwdControl(year=2008:2017, quant="f", value=0.3)

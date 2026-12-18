@@ -1,39 +1,36 @@
-# coerce.R - DESC
-# /coerce.R
+# coerce.R - Class coercion
+# FLasher/R/coerce.R
 
 # Copyright European Union, 2016
 # Author: Iago Mosqueira (EC JRC) <iago.mosqueira@ec.europa.eu>
 #
 # Distributed under the terms of the European Union Public Licence (EUPL) V.1.1.
 
-#' Methods for coercing objects between classes
+
+# FLQuants -> fwdControl {{{
+
+#' Method for coercing `FLQuants` into `fwdControl` and back
 #'
-#' A call to *as(from, 'to')* will coerce the object *from*, of a certain class,
-#' to one of class *to*, as specified in the method.
+#' An object of class *FLQuants* can be coerced into a *fwdControl*, done
+#' internally through a call to *as.data.frame*. The name of the element, or
+#' elements, in the object specifies the 'quant' in *fwdControl*. The 'quant'
+#' in the *FLQuant* object, the name of the first dimension, is ignored unless
+#' is one of 'min', 'value' or 'max'. See the examples below on how to pass one
+#' or more *FLQuant* objects to *fwd*.
 #'
-#' An object of class *FLQuants* can be coerced into a *fwdControl*, through a
-#' call to *as.data.frame*. The name of the element, or elements, in the object
-#' specifies the 'quant' in *fwdControl*. The 'quant' in the *FLQuant* object, the
-#' name of the first dimension, is ignored unles is one of 'min', 'value' or 'max'.
-#' See the examples below on how to pass one or more *FLQuant* objects to *fwd*.
+#' The reverse coercion is also possible, from *fwdControl* to *FLQuant*. This
+#' can be used to compare results of `fwd` calls with the targets specified in the `fwdControl` object.
 #'
 #' @param from Object to be coerced into one of another class.
 #' @param to Name of the output class, *character*.
+#' @param strict Logical. Whether to perform strict coercion.
+#'   See [methods::as()] for details.
 #'
 #' @return An object of the requested class.
-#'
-#' @name coerce
-#' @rdname coerce
 #'
 #' @author Iago Mosqueira. EC JRC.
 #' @seealso [coerce]
 #' @keywords methods
-#' @md
-NULL
-
-# FLQuants -> fwdControl {{{
-
-#' @name coerce
 #' @rdname coerce
 #' @examples
 #' # Single *catch* target
@@ -63,9 +60,8 @@ NULL
 
 setAs("FLQuants", "fwdControl",
   function(from) {
-    
-    # GET 'quant' and dims
 
+    # GET 'quant' and dims
     qua <- quant(from[[1]])
     qdnms <- dimnames(from[[1]])[qua]
     itsq <- lapply(from, function(x) prod(dim(x[1,])[c(1,6)]))
@@ -75,6 +71,7 @@ setAs("FLQuants", "fwdControl",
     from <- lapply(from, function(x) {
       if(dim(x)[1] == 1)
         dimnames(x) <- qdnms
+      x <- propagate(x, its)
       return(x)
     })
 		
@@ -126,13 +123,13 @@ setAs("FLQuants", "fwdControl",
         iter=seq(its)))
       
       # RESHAPE to assign from df
-      iters <- aperm(iters, c(1, 3, 2))
+      iters <- aperm(iters, c(3, 1, 2))
       iters[, , "value"] <- c(df$value)
       if("min" %in% colnames(df))
-        iters[, "min", ] <- df$min
+        iters[, , "min"] <- df$min
       if("max" %in% colnames(df))
-        iters[, "max", ] <- df$max
-      iters <- aperm(iters, c(1, 3, 2))
+        iters[, , "max"] <- df$max
+      iters <- aperm(iters, c(2, 3, 1))
 
       # ADD fishery, catch and biol indices
       target <- cbind(target, fishery=as.numeric(NA), catch=as.numeric(NA),
@@ -143,6 +140,8 @@ setAs("FLQuants", "fwdControl",
 } ) # }}}
 
 # list(FLQuants) -> fwdControl {{{
+
+#' @rdname coerce
 setAs("list", "fwdControl",
   function(from) {
 
@@ -169,6 +168,8 @@ setAs("list", "fwdControl",
 # }}}
 
 # FLBiol -> FLBiolcpp list {{{
+#' @rdname coerce
+
 setAs("FLBiol", "list",
   function(from) {
 
@@ -176,9 +177,11 @@ setAs("FLBiol", "list",
       biol = as(from, "FLBiolcpp"),
       srr_deviances = FLQuant(),
       srr_deviances_mult = TRUE)
-  }) # }}}
+  })
+# }}}
 
 # fwdControl -> FLQuant {{{
+#' @rdname coerce
 
 setAs("fwdControl", "FLQuant",
   function(from) {

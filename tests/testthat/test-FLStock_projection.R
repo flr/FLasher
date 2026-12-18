@@ -3,8 +3,6 @@
 
 context("Projections with FLStock")
 # If these don't work we are in trouble!
-source("expect_funs.R")
-
 
 test_that("Catch target, single iter",{
     data(ple4)
@@ -381,7 +379,7 @@ test_that("control as FLQuants works", {
     expect_equal(fbar(ple4)[,ac(2000:2008)], fbar(res)[,ac(2000:2008)])
 
     # f
-    res <- fwd(ple4, f=fbar(ple4)[,ac(2000:2008)], 
+    res <- fwd(ple4, fbar=fbar(ple4)[,ac(2000:2008)], 
       sr=predictModel(model="geomean",
         params=FLPar(a=yearMeans(rec(ple4)[, ac(2000:2008)]))))
     expect_equal(fbar(ple4)[,ac(2000:2008)], fbar(res)[,ac(2000:2008)])
