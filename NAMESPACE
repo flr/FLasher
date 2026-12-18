@@ -55,7 +55,6 @@ export(
 exportMethods(
   "[",
   "[<-",
-  "cfwd",
   "compare",
   "draw",
   "FCB",

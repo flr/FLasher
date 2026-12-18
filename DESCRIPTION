@@ -39,7 +39,6 @@ Collate:
   methods.R
   utilities.R
   fwd.R
-  cfwd.R
   constructors.R
   fcb_draw.R
   RcppExports.R
