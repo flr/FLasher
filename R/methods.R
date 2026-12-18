@@ -414,10 +414,21 @@ setMethod("compare", signature(result="FLStock", target="fwdControl"),
         do.call(x, list(result))[, ac(y)],
         quants[idx], relyears[idx], SIMPLIFY=FALSE)
     }
+
+    # COMPUTE each distinct quantity once
+    uq <- unique(quants)
+    full <- lapply(setNames(uq, uq), function(q) do.call(q, list(result)))
+
+    # INDEX by position, bypassing FLQuant `[` dispatch
+    res <- Map(function(q, y, s) {
+      a <- full[[q]]@.Data
+      dn   <- dimnames(a)
+      a[, match(ac(y), dn$year), , match(ac(s), dn$season), , , drop=TRUE]
+    }, quants, years, seasons)
     
     # COMPUTE results by year
-    res <- Map(function(x, y, z) do.call(x, list(result))[, ac(y), , ac(z)],
-      quants, years, seasons)
+    #res <- Map(function(x, y, z) do.call(x, list(result))[, ac(y), , ac(z)],
+    #  quants, years, seasons)
       
     # COMPARE value
     out[, "achieved"] <- mapply(function(x, y)
@@ -427,13 +438,22 @@ setMethod("compare", signature(result="FLStock", target="fwdControl"),
       y=unname(lapply(res, c)))
 
     # COMPARE limits
-    idx <- is.na(iters(target)[, "value",])
-    if(any(idx)) {
-      mins <- iters(target)[, "min",]
-      maxs <- iters(target)[, "max",]
+    iv <- iters(target)
+    nt <- dim(iv)[1]
+    vals <- matrix(iv[, "value", , drop=FALSE], nrow=nt)
+    mins <- matrix(iv[, "min", , drop=FALSE], nrow=nt)
+    maxs <- matrix(iv[, "max", , drop=FALSE], nrow=nt)
 
-      # MATCH min/max
-      out[idx, "achieved"] <- res[idx] >= mins[idx] && res[idx] <= maxs[idx]
+    tol <- max(tolerance, sqrt(.Machine$double.eps))
+
+    # LIMIT rows: no value in any iter
+    for(i in which(apply(is.na(vals), 1, all))) {
+      r <- res[[i]]
+      ok <- rep(TRUE, length(r))
+      # only the bound(s) present on this row apply
+      if(!all(is.na(mins[i,]))) ok <- ok & r >= mins[i,] - tol
+      if(!all(is.na(maxs[i,]))) ok <- ok & r <= maxs[i,] + tol
+      out$achieved[i] <- isTRUE(all(ok))
     }
 
     if(simplify)
@@ -564,11 +584,96 @@ setMethod("partialF", signature(object="FLBiol", fisheries="FLFisheries"),
 ) # }}}
 
 # ssb_flash {{{
-ssb_flash <- function(x) {
-  # Works only if mat[1] = 0
-  stock.n(x)[] <- survivors(x)
-  ssb(x)
-} # }}}
+
+#' Spawning stock biomass at the start of the following year
+#'
+#' Compute spawning stock biomass (SSB) for an
+#' \code{\link[FLCore:FLStock-class]{FLStock}}, optionally projecting the
+#' stock one year ahead from the survivors of the final data year.
+#'
+#' \code{ssb_flash} dispatches between the two calculations. If
+#' \code{m.spwn} is zero in every cell, it returns \code{ssb_next}; otherwise
+#' it returns the plain \code{\link[FLCore]{ssb}} of \code{x}.
+#'
+#' \code{ssb_next} extends \code{x} by one year with
+#' \code{\link[FLCore]{fwdWindow}} (\code{nsq = 1}, so biology and selectivity
+#' in the new year are copied from the last data year). Numbers-at-age in the
+#' new year are filled with \code{\link[FLCore]{survivors}} of \code{x} for
+#' ages above the first, and the first age is set to \code{rec}. SSB is then
+#' computed with \code{\link[FLCore]{ssb}}, the first year is dropped, and
+#' the year dimnames are shifted back by one. The result has the same year
+#' range as \code{x}, but each value is the SSB in the \emph{following} year.
+#'
+#' @section Warning:
+#' The two branches of \code{ssb_flash} return quantities with different
+#' timing. \code{ssb_next} gives SSB in year \eqn{t + 1} labelled as year
+#' \eqn{t}; \code{ssb} gives SSB in year \eqn{t} labelled as year \eqn{t}.
+#'
+#' @param x An \code{\link[FLCore:FLStock-class]{FLStock}} with
+#'   \code{\link[FLCore]{stock.n}}, \code{\link[FLCore]{stock.wt}},
+#'   \code{\link[FLCore]{mat}}, \code{\link[FLCore]{m}},
+#'   \code{\link[FLCore]{m.spwn}}, \code{\link[FLCore]{harvest}} and
+#'   \code{\link[FLCore]{harvest.spwn}} populated.
+#' @param rec Recruitment (age-1 abundance) in the projected year, in the same
+#'   units as \code{stock.n(x)}. Defaults to 0, which is only valid when the
+#'   first age is immature; if \code{mat(x)} at the first age is above 0 and
+#'   \code{rec} is not supplied, \code{ssb_next} stops with an error.
+#'
+#' @return An \code{\link[FLCore:FLQuant-class]{FLQuant}} of SSB.
+#'
+#' @seealso \code{\link[FLCore]{ssb}}, \code{\link[FLCore]{survivors}},
+#'   \code{\link[FLCore]{fwdWindow}}, \code{\link[FLCore]{dims}},
+#'   \code{\link{fwd}}, \code{\link{fwdControl}},
+#'   \code{\link[FLCore:FLStock-class]{FLStock}}
+#'
+#' @rdname ssb_flash
+#' @examples
+#' data(ple4)
+#' # Same values as m.spwn(ple4) is 0
+#' ssb_next(ple4)
+#' ssb_flash(ple4)
+#' # Changing it makes ssb_flash return the current year's SSB
+#' m.spwn(ple4) <- 0.5
+#' ssb_flash(ple4)
+#' ssb_next(ple4)
+#' ssb(ple4)
+
+ssb_flash <- function(x, rec = 0) {
+
+  if(all(m.spwn(x) == 0))
+     return(ssb_next(x, rec=rec))
+  else
+    return(ssb(x))
+}
+# }}}
+
+# ssb_next {{{
+
+#' @rdname ssb_flash
+ssb_next <- function(x, rec = 0) {
+
+  # EXTEND by one year
+  y <- fwdWindow(x, end=dims(x)$maxyear + 1, nsq=1)
+
+  # ASSIGN survivors
+  stock.n(y)[-1, -1] <- survivors(x)[-1, ]
+
+  # WARN if firest age is mature and rec is missing
+  if(any(mat(x)[1,] > 0) && missing(rec))
+    stop("ssb_next: age-1 abundance in maxyear + 1 is NA; rec must be given") 
+  
+  # SET rec
+  stock.n(y)[1,] <- rec
+
+  # COMPUTE ssb
+  res <- ssb(y)[, -1]
+  
+  # ADJUST dimnames
+  dimnames(res)$year <- an(dimnames(res)$year) - 1
+
+  return(res)
+}
+# }}}
 
 # merge {{{
 
