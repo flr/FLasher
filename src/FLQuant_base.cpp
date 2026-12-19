@@ -407,7 +407,7 @@ FLQuant_base<T> FLQuant_base<T>::operator () (const unsigned int quant_min, cons
     // Iterations are a special case: Allowed 1 or N. If FLQ has 1 iter and you ask for more, you get the 1. As R.
     if (iter_max > get_niter()){
         // If only 1 iter in FLQuant, and asking for subset 1 to N, return 1 to 1
-        if ((iter_min==1) & (get_niter()==1)){
+        if ((iter_min==1) && (get_niter()==1)){
             iter_max = 1;
         }
         else {
@@ -457,7 +457,7 @@ FLQuant_base<T> FLQuant_base<T>::operator () (const unsigned int quant_min, cons
  */
 template <typename T>
 FLQuant_base<T> FLQuant_base<T>::operator () (const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-    if ((indices_min.size() != 6) | (indices_max.size() != 6)){
+    if ((indices_min.size() != 6) || (indices_max.size() != 6)){
         Rcpp::stop("In neat FLQuant subsetter. Size of indices_min or max not equal to 6\n");
     }
     return (*this)(indices_min[0], indices_max[0], indices_min[1], indices_max[1], indices_min[2], indices_max[2], indices_min[3], indices_max[3], indices_min[4], indices_max[4], indices_min[5], indices_max[5]);
@@ -549,7 +549,7 @@ void FLQuant_base<adouble>::fill(const double value){
  */
 template<typename T>
 void FLQuant_base<T>::insert(const FLQuant_base<T> flq, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max){
-    if ((indices_min.size() != 6) | (indices_max.size() != 6)){
+    if ((indices_min.size() != 6) || (indices_max.size() != 6)){
         Rcpp::stop("In neat FLQuant subsetter. Size of indices_min or max not equal to 6\n");
     }
     auto dim = get_dim();
@@ -1284,7 +1284,7 @@ FLQuant_base<typename T1::result_type> sweep_flq(const FLQuant_base<T2>& flq1, c
     std::vector<unsigned int> dim_out(6);
     // Go over each dim vector, check if 1 or n, make dim of output Q
     for (int i = 0; i <= 5; ++i){
-        if((dim1[i] == dim2[i]) | (dim1[i] == 1) | (dim2[i] == 1)){
+        if((dim1[i] == dim2[i]) || (dim1[i] == 1) || (dim2[i] == 1)){
             dim_out[i] = std::max(dim1[i], dim2[i]);
         }
         else {

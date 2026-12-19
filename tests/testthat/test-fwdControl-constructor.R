@@ -229,6 +229,7 @@ test_that("list constructor multiple lists",{
 
 
 test_that("list constructor - iters",{
+set.seed(42)
     nyears <- round(runif(1,min=5,max=15))
     value <- rnorm(nyears)
     inityear <- round(runif(1,min=1990,max=2000)) 

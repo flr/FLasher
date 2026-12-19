@@ -189,18 +189,18 @@ FLQuant FLCatch_base<T>::catch_q_params() const {
 template <typename T>
 FLQuant FLCatch_base<T>::catch_q_params(const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
     // Check dims are length 6
-    if ((indices_min.size() != 6) | (indices_max.size() != 6)){
+    if ((indices_min.size() != 6) || (indices_max.size() != 6)){
         Rcpp::stop("In FLCatch catch_q_params subsetter. Indices not of length 6\n");
     }
     // Checking first dimension (parameter) range
     std::vector<unsigned int> qdims = catch_q_flq.get_dim();
-    if ((indices_min[0] < 1) | (indices_max[0] > qdims[0])){
+    if ((indices_min[0] < 1) || (indices_max[0] > qdims[0])){
         Rcpp::stop("In FLCatch catch_q_params subsetter. Outside first dimension range. Possibly asking for too many catchability parameters.\n");
     }
     // Indices_min must be between 1 and max for dims 2:6
     std::vector<unsigned int> ndims = landings_n_flq.get_dim();
     for (unsigned int i = 1; i < indices_min.size(); ++i){
-        if ((indices_min[i] < 1) | (indices_min[i] > ndims[i]) | (indices_max[i] > ndims[i])){
+        if ((indices_min[i] < 1) || (indices_min[i] > ndims[i]) || (indices_max[i] > ndims[i])){
             Rcpp::stop("In FLCatch catch_q_params subsetter. indices_min and indices_max dims 2-6 must be within range of FLCatch FLQuant members.\n");
         }
     }
@@ -313,7 +313,7 @@ FLQuant_base<T> FLCatch_base<T>::revenue() const {
 template <typename T>
 FLQuant_base<T> FLCatch_base<T>::revenue(const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
     // Revenue is not age structured
-    if((indices_min.size() != 5) | (indices_max.size() != 5)){
+    if((indices_min.size() != 5) || (indices_max.size() != 5)){
         Rcpp::stop("In FLCatch revenue indices subsetter. indices_min and max must be of length 5\n");
     }
     // price * landings.n * landings.wt are all age structured so need to add age dim to indices_min and max
@@ -337,7 +337,7 @@ FLQuant_base<T> FLCatch_base<T>::landings() const {
 
 template <typename T>
 FLQuant_base<T> FLCatch_base<T>::landings(const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-    if((indices_min.size() != 5) | (indices_max.size() != 5)){
+    if((indices_min.size() != 5) || (indices_max.size() != 5)){
         Rcpp::stop("In FLCatch landings indices subsetter. indices_min and max must be of length 5\n");
     }
     std::vector<unsigned int> quant_indices_min = indices_min;
@@ -359,7 +359,7 @@ FLQuant_base<T> FLCatch_base<T>::discards() const {
 
 template <typename T>
 FLQuant_base<T> FLCatch_base<T>::discards(const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-    if((indices_min.size() != 5) | (indices_max.size() != 5)){
+    if((indices_min.size() != 5) || (indices_max.size() != 5)){
         Rcpp::stop("In FLCatch discards indices subsetter. indices_min and max must be of length 5\n");
     }
     std::vector<unsigned int> quant_indices_min = indices_min;
@@ -394,7 +394,7 @@ FLQuant_base<T> FLCatch_base<T>::catches() const {
 
 template <typename T>
 FLQuant_base<T> FLCatch_base<T>::catches(const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-    if((indices_min.size() != 5) | (indices_max.size() != 5)){
+    if((indices_min.size() != 5) || (indices_max.size() != 5)){
         Rcpp::stop("In FLCatch catches indices subsetter. indices_min and max must be of length 5\n");
     }
     std::vector<unsigned int> quant_indices_min = indices_min;

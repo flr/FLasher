@@ -42,10 +42,10 @@ operatingModel::operatingModel(const FLFisheriesAD fisheries_in, const fwdBiolsA
     for (unsigned int catch_no=1; catch_no <= fisheries_in(fishery_no).get_ncatches(); ++catch_no){
       std::vector<unsigned int> landings_dim = fisheries_in(fishery_no,catch_no).landings_n().get_dim();
       std::vector<unsigned int> discards_dim = fisheries_in(fishery_no,catch_no).discards_n().get_dim();
-      if ((landings_dim11[1] != landings_dim[1]) | (landings_dim11[3] != landings_dim[3])){
+      if ((landings_dim11[1] != landings_dim[1]) || (landings_dim11[3] != landings_dim[3])){
         Rcpp::stop("In operatingModel constructor. All catches in all fisheries must have the same year and season range.\n");
       }
-      if ((landings_dim[5] != effort_dim1[5]) | (discards_dim[5] != effort_dim1[5]) | (effort_dim[5] != effort_dim1[5])){
+      if ((landings_dim[5] != effort_dim1[5]) || (discards_dim[5] != effort_dim1[5]) || (effort_dim[5] != effort_dim1[5])){
         Rcpp::stop("In operatingModel constructor. All landings, discards and effort must have the same number of iterations.\n");
       }
     }
@@ -53,7 +53,7 @@ operatingModel::operatingModel(const FLFisheriesAD fisheries_in, const fwdBiolsA
   // Then the biols
   for (unsigned int biol_no=1; biol_no <= biols_in.get_nbiols();  ++biol_no){
     std::vector<unsigned int> biol_dim = biols_in(biol_no).n().get_dim();
-    if ((landings_dim11[1] != biol_dim[1]) | (landings_dim11[3] != biol_dim[3])){
+    if ((landings_dim11[1] != biol_dim[1]) || (landings_dim11[3] != biol_dim[3])){
       Rcpp::stop("In operatingModel constructor. All biols and catches must have the same year and season range.\n");
     }
     // While we're checking biols, check the deviances are the right size
@@ -65,7 +65,7 @@ operatingModel::operatingModel(const FLFisheriesAD fisheries_in, const fwdBiolsA
       }
     }
     // Residuals iters 1 or n
-    if (!((res_dim[5] == 1) | (res_dim[5] == biol_dim[5]))){
+    if (!((res_dim[5] == 1) || (res_dim[5] == biol_dim[5]))){
         Rcpp::stop("In operatingModel constructor. Problem with biol: %i. Iterations of deviances must be 1 or match those of biol.\n", biol_no);
     }
     // Check age structure for Biol and Catch dims = fisheries catching biols must have the same dims
@@ -87,7 +87,7 @@ operatingModel::operatingModel(const FLFisheriesAD fisheries_in, const fwdBiolsA
   }
   // Iterations in the control object must be 1 or n
   unsigned int ctrl_iters = ctrl_in.get_niter();
-  if ((ctrl_iters != effort_dim1[5]) & (ctrl_iters != 1)){
+  if ((ctrl_iters != effort_dim1[5]) && (ctrl_iters != 1)){
     Rcpp::stop("In operatingModel constructor. Iterations in control object must be 1 or same as effort iterations.\n");
   }
   // Everything is good - set the members
@@ -156,7 +156,7 @@ unsigned int operatingModel::get_niter() const{
  */
 bool operatingModel::spawn_before_fishing(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const{
   // Check indices_min and indices_max are of length 6
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::spawn_before_fishing subsetter. Indices not of length 5\n");
   }
   auto sbf = false;
@@ -193,7 +193,7 @@ bool operatingModel::spawn_before_fishing(const int biol_no, const std::vector<u
  */
 bool operatingModel::fishing_before_spawn(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const{
   // Check indices_min and indices_max are of length 6
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::spawn_before_fishing subsetter. Indices not of length 5\n");
   }
   auto fbs = false;
@@ -231,7 +231,7 @@ bool operatingModel::fishing_before_spawn(const int biol_no, const std::vector<u
  */
 FLQuantAD operatingModel::get_exp_z_pre_spwn(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const{
   // Check indices_min and indices_max are of length 6
-  if ((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if ((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel::get_z_pre_spwn subsetter. Indices not of length 6\n");
   }
   // Make dim of the Fprespwn object: max - min + 1
@@ -292,7 +292,7 @@ FLQuantAD operatingModel::get_exp_z_pre_spwn(const int biol_no, const std::vecto
 FLQuantAD operatingModel::total_srp(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const{
   bool verbose = false;
   if(verbose){Rprintf("\nIn operatingModel::total_srp\n");}
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::total_srp subsetter. Indices not of length 5 (no age index)\n");
   }
 
@@ -327,7 +327,7 @@ FLQuantAD operatingModel::srp(const int biol_no, const std::vector<unsigned int>
   bool verbose = false;
   if(verbose){Rprintf("\nIn operatingModel::srp\n");}
   // Check indices_min and indices_max are of length 5
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::srp subsetter. Indices not of length 5\n");
   }
   // Add age range to input indices
@@ -382,7 +382,7 @@ FLQuantAD operatingModel::srp(const int biol_no, const std::vector<unsigned int>
  */
 FLQuantAD operatingModel::ssf(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const{
   // Check indices_min and indices_max are of length 5
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::ssf subsetter. Indices not of length 5\n");
   }
   // Add age range to input indices
@@ -411,7 +411,7 @@ FLQuantAD operatingModel::ssf(const int biol_no, const std::vector<unsigned int>
  */
 FLQuant operatingModel::f_prop_spwn(const int fishery_no, const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const{
   // Check indices_min and indices_max are of length 5
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::f_prop_spwn subsetter. Indices not of length 5\n");
   }
   // Make an object to dump the result into
@@ -520,7 +520,7 @@ std::vector<adouble> operatingModel::calc_rec(const unsigned int biol_no, const 
 FLQuantAD operatingModel::get_f(const int fishery_no, const int catch_no, const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
   bool verbose = false;
   if(verbose){Rprintf("In operatingModel::get_f FCB subsetter\n");}
-  if ((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if ((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel get_f subsetter. Indices not of length 6\n");
   }
   
@@ -633,7 +633,7 @@ FLQuantAD operatingModel::get_f(const int biol_no) const {
  * \param indices_max maximum indices for subsetting (quant - iter, vector of length 6)
  */
 FLQuantAD operatingModel::get_nunit_z(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if ((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if ((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel get_unit_z subsetter. Indices not of length 6\n");
   }
   FLQuantAD n = biols(biol_no).n(indices_min, indices_max);
@@ -673,7 +673,7 @@ FLQuantAD operatingModel::get_nunit_z(const int biol_no, const std::vector<unsig
 FLQuantAD operatingModel::get_nunit_f(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
   bool verbose = false;
   if(verbose){Rprintf("\nIn operatingModel::get_nunit_f biol only\n");}
-  if ((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if ((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel get_nunit_f B subsetter. Indices not of length 6\n");
   }
   // Test for shared catch
@@ -705,7 +705,7 @@ FLQuantAD operatingModel::get_nunit_f(const int biol_no, const std::vector<unsig
  * \param indices_max maximum indices for subsetting (quant - iter, vector of length 6)
  */
 FLQuantAD operatingModel::get_nunit_f(const int fishery_no, const int catch_no, const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if ((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if ((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel get_nunit_f FCB subsetter. Indices not of length 6\n");
   }
   // Test for shared catch
@@ -732,7 +732,7 @@ FLQuantAD operatingModel::get_nunit_f(const int fishery_no, const int catch_no, 
 FLQuantAD operatingModel::survivors(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const{
   bool verbose = false;
   if(verbose){Rprintf("In operatingModel::survivors\n");}
-  if ((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if ((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel survivors subsetter. Indices not of length 6\n");
   }
   if(verbose){Rprintf("About to get F\n");}
@@ -767,7 +767,7 @@ void operatingModel::project_biols(const int timestep){
 //Rprintf("indices year: %i season: %i\n", year, season);
     
     // timestep checks
-    if ((year > biol_dim[1]) | (season > biol_dim[3])){
+    if ((year > biol_dim[1]) || (season > biol_dim[3])){
       Rcpp::stop("In operatingModel::project_biols. Timestep outside of range");
     }
     unsigned int niter = get_niter();
@@ -893,7 +893,7 @@ void operatingModel::project_fisheries(const int timestep){
   std::vector<unsigned int> catch_dim = fisheries(1,1).landings_n().get_dim(); // Just used for years and seasons - same across Catches in OM
   timestep_to_year_season(timestep, catch_dim[3], year, season);
   // timestep checks
-  if ((year > catch_dim[1]) | (season > catch_dim[3])){
+  if ((year > catch_dim[1]) || (season > catch_dim[3])){
     Rcpp::stop("In operatingModel::project_fisheries. timestep outside of range");
   }
   // Number of iters for all catch_n and biol n must be the same as all derive from effort which has the number of iters
@@ -1212,15 +1212,15 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
 
   // Checks
   // Must have at least one of FBC
-  if (biol_na & fishery_na & catch_na){
+  if (biol_na && fishery_na && catch_na){
     Rcpp::stop("In operatingModel::eval_om. No Fishery, Catch or Biol specified.\n");
   }
   // If we have a Catch, we must also have a Fishery
-  if(!catch_na & fishery_na){
+  if(!catch_na && fishery_na){
     Rcpp::stop("In operatingModel::eval_om. If you specify a Catch, you must also specify a Fishery.\n");
   }
   // Cannot have Fishery and Biol but no Catch
-  if(!biol_na & !fishery_na & catch_na){
+  if(!biol_na && !fishery_na && catch_na){
     Rcpp::stop("In operatingModel::eval_om. Only Fishery and Biol specified. Must also specify Catch.\n");
   }
 
@@ -1230,11 +1230,11 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
       // Revenue is not age structured - sums over all ages
       if(verbose){Rprintf("target_revenue\n");}
       // Total revenue of a Fishery (no Biol allowed)
-      if (!fishery_na & catch_na & biol_na){
+      if (!fishery_na && catch_na && biol_na){
         out = unit_sum(fisheries(fishery_no).revenue(indices_min, indices_max));
       }
       // Revenue from a Catch (no Biol allowed)
-      else if (!fishery_na & !catch_na & biol_na){
+      else if (!fishery_na && !catch_na && biol_na){
         out = unit_sum(fisheries(fishery_no, catch_no).revenue(indices_min, indices_max));
       }
       else {
@@ -1250,7 +1250,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
       effort_indices_min[2] = 1;
       effort_indices_max[2] = 1;
       // Effort of fishery only
-      if (!fishery_na & catch_na & biol_na){
+      if (!fishery_na && catch_na && biol_na){
         out = fisheries(fishery_no).effort(indices_min, indices_max);
       }
       else {
@@ -1261,12 +1261,12 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     case target_fbar: {
       if(verbose){Rprintf("target_fbar\n");}
       // Total Fbar on a biol
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         if(verbose){Rprintf("target_fbar with biol only \n");}
         out = fbar(biol_no, indices_min, indices_max);
       }
       // Partial Fbar from a Fishery and Catch on a Biol
-      else if (!biol_na & !fishery_na & !catch_na){
+      else if (!biol_na && !fishery_na && !catch_na){
         if(verbose){Rprintf("target_fbar with fishery, catch and biol\n");}
         out = fbar(fishery_no, catch_no, biol_no, indices_min, indices_max);
       }
@@ -1278,17 +1278,17 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     case target_catch: {
       if(verbose){Rprintf("target_catch\n");}
       // Calculate catch of a Biol
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         if(verbose){Rprintf("catch is total catch from biol %i\n", biol_no);}
         out =  unit_sum(catches(biol_no, indices_min, indices_max));
         if(verbose){Rprintf("Total catch iter 1: %f\n", Value(out(1,1,1,1,1,1)));}
       }
       // Catch taken from the Fishery and Catch objects
-      else if (biol_na & !fishery_na & !catch_na){
+      else if (biol_na && !fishery_na && !catch_na){
         if(verbose){Rprintf("biol_no is NA, catch is from FLCatch %i in FLFishery %i\n", catch_no, fishery_no);}
         out = unit_sum(fisheries(fishery_no, catch_no).catches(indices_min, indices_max));
       }
-      else if (!fishery_na & !catch_na & !biol_na) {
+      else if (!fishery_na && !catch_na && !biol_na) {
         Rcpp::stop("In operatingModel::eval_om. Asking for catch from a specific Fishery / Catch and Biol. It's a special case that is not yet implemented. Can you ask for total catch from just the Biol instead and set Fishery / Catch to NA?\n");
       }
       else {
@@ -1299,16 +1299,16 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     case target_landings: {
       if(verbose){Rprintf("target_landings\n");}
       // Calculate landings of a Biol
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         if(verbose){Rprintf("landings is total landings from biol %i\n", biol_no);}
         out =  unit_sum(landings(biol_no, indices_min, indices_max));
       }
       // Landings taken from the Fishery and Catch objects
-      else if (biol_na & !fishery_na & !catch_na){
+      else if (biol_na && !fishery_na && !catch_na){
         if(verbose){Rprintf("Biol is NA, landings is from Catch %i in Fishery %i\n", catch_no, fishery_no);}
         out = unit_sum(fisheries(fishery_no, catch_no).landings(indices_min, indices_max));
       }
-      else if (!fishery_na & !catch_na & !biol_na) {
+      else if (!fishery_na && !catch_na && !biol_na) {
         Rcpp::stop("In operatingModel::eval_om. Asking for landings from a specific Fishery / Catch and Biol. It's a special case that is not yet implemented. Can you ask for total landings from just the Biol instead and set Fishery / Catch to NA?\n");
       }
       else {
@@ -1319,16 +1319,16 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     case target_discards: {
       if(verbose){Rprintf("target_discards\n");}
       // Calculate discards of a Biol
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         if(verbose){Rprintf("discards is total discards from biol %i\n", biol_no);}
         out =  unit_sum(discards(biol_no, indices_min, indices_max));
       }
       // Landings taken from the Fishery and Catch objects
-      else if (biol_na & !fishery_na & !catch_na){
+      else if (biol_na && !fishery_na && !catch_na){
         if(verbose){Rprintf("Biol is NA, discards is from Catch %i in Fishery %i\n", catch_no, fishery_no);}
         out = unit_sum(fisheries(fishery_no, catch_no).discards(indices_min, indices_max));
       }
-      else if (!fishery_na & !catch_na & !biol_na) {
+      else if (!fishery_na && !catch_na && !biol_na) {
         Rcpp::stop("In operatingModel::eval_om. Asking for discards from a specific Fishery / Catch and Biol. It's a special case that is not yet implemented. Can you ask for total discards from just the Biol instead and set Fishery / Catch to NA?\n");
       }
       else {
@@ -1338,7 +1338,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     }
     case target_srp: {
       // SRP - *at the time of spawning*
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         // fbs is FALSE if spwn before fishing, OR if spwn is NA
         bool fbs = fishing_before_spawn(biol_no, indices_min, indices_max); 
         if (!fbs){
@@ -1353,7 +1353,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
      }
     case target_ssb_end: {
       if(verbose){Rprintf("target_ssb_end\n");}
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         out = unit_sum(ssb_end(biol_no, indices_min, indices_max)); 
       }
       else {
@@ -1364,7 +1364,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
 
     case target_inmb_end: {
       if(verbose){Rprintf("target_inmb_end\n");}
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         out = unit_sum(inmb_end(biol_no, indices_min, indices_max)); 
       }
       else {
@@ -1375,7 +1375,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
 
     case target_indb: {
       if(verbose){Rprintf("target_indb\n");}
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         out = unit_sum(indb(biol_no, indices_min, indices_max)); 
       }
       else {
@@ -1387,7 +1387,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
 
     case target_biomass_end: {
       if(verbose){Rprintf("target_biomass_end\n");}
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         out = unit_sum(biomass_end(biol_no, indices_min, indices_max));
       }
       else {
@@ -1397,7 +1397,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     }
     case target_ssb_spawn: {
       if(verbose){Rprintf("target_ssb_spawn\n");}
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         // fbs is FALSE if spwn before fishing, OR if spwn is NA
         bool fbs = fishing_before_spawn(biol_no, indices_min, indices_max); 
         if (!fbs){
@@ -1412,7 +1412,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     }
     case target_biomass_spawn: {
       if(verbose){Rprintf("target_biomass_spawn\n");}
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         // fbs is FALSE if spwn before fishing, OR if spwn is NA
         bool fbs = fishing_before_spawn(biol_no, indices_min, indices_max); 
         if (!fbs){
@@ -1427,7 +1427,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     }
     case target_ssb_flash: {
       if(verbose){Rprintf("target_ssb_flash\n");}
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         out = unit_sum(ssb_flash(biol_no, indices_min, indices_max));
       }
       else {
@@ -1437,7 +1437,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     }
     case target_biomass_flash: {
       if(verbose){Rprintf("target_biomass_flash\n");}
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         out = unit_sum(biomass_flash(biol_no, indices_min, indices_max));
       }
       else {
@@ -1447,7 +1447,7 @@ FLQuantAD operatingModel::eval_om(const fwdControlTargetType target_type, const 
     }
     case target_ssb_next: {
       if(verbose){Rprintf("target_ssb_next\n");}
-      if (!biol_na & fishery_na & catch_na){
+      if (!biol_na && fishery_na && catch_na){
         out = unit_sum(ssb_next(biol_no, indices_min, indices_max));
       }
       else {
@@ -1559,7 +1559,7 @@ std::vector<adouble> operatingModel::get_target_value_hat(const int target_no, c
   for (auto rel_fishery : rel_Fnos){
      rel_fishery_na = rel_fishery_na & Rcpp::IntegerVector::is_na(rel_fishery);
   }
-  if ((!rel_biol_na | !rel_catch_na | !rel_fishery_na) & (!(!rel_year_na & !rel_season_na))){
+  if ((!rel_biol_na || !rel_catch_na || !rel_fishery_na) && (!(!rel_year_na && !rel_season_na))){
     Rcpp::stop("In operatingModel::get_target_value_hat. You have specifed a relative Fishery, Catch or Biol, but not relative Year and Season\n");
   }
   // If relative year, must also be relative season
@@ -1568,7 +1568,7 @@ std::vector<adouble> operatingModel::get_target_value_hat(const int target_no, c
 
   }
   // Relative target given only by year and season - not F, C or B
-  if (!rel_year_na | !rel_season_na){
+  if (!rel_year_na || !rel_season_na){
     
     if(verbose){
       Rprintf("Relative target in control\n");
@@ -1663,7 +1663,7 @@ void operatingModel::get_target_hat_indices(std::vector<unsigned int>& indices_m
   bool max_age_na = Rcpp::IntegerVector::is_na(max_age);
   // Check if we have the required information
   // Do we have year and season of the target
-  if (year_na | season_na){
+  if (year_na || season_na){
     Rcpp::stop("In OM get_target_hat_indices. We need both Year and Season in control (including for relative targets if necessary).\n");
   }
   // Need to know unit range of target.
@@ -1688,8 +1688,8 @@ void operatingModel::get_target_hat_indices(std::vector<unsigned int>& indices_m
   unsigned int niter = get_niter();
 
   // If we have min or max age, get age indices
-  if (!min_age_na | !max_age_na){
-    if (min_age_na | max_age_na){
+  if (!min_age_na || !max_age_na){
+    if (min_age_na || max_age_na){
       Rcpp::stop("In operatingModel::get_target_hat_indices. Must supply both minAge and maxAge, not just one of them.\n");
     }
     // Make initial indices
@@ -1763,7 +1763,7 @@ std::vector<double> operatingModel::get_target_value(const int target_no, const 
   // Iters in ctrl object may be less than iters in OM (1 or n)
   auto niter = get_niter(); // number of iters in OM taken from effort of first fishery
   auto ctrl_niter = ctrl.get_niter(); // iters in control object
-  if ((niter != ctrl_niter) & (ctrl_niter != 1)){
+  if ((niter != ctrl_niter) && (ctrl_niter != 1)){
     Rcpp::stop("In operatingModel::get_target_value. Iterations in control object must be 1 or equal to those in fishing effort.\n");
   }
   // Are we dealing with a min / max value?
@@ -1774,7 +1774,7 @@ std::vector<double> operatingModel::get_target_value(const int target_no, const 
   bool max_na = Rcpp::NumericVector::is_na(max_col[0]);
   bool min_na = Rcpp::NumericVector::is_na(min_col[0]);
   std::vector<double> value(niter);
-  if (!max_na | !min_na){
+  if (!max_na || !min_na){
     // Get current value in OM, force to double, to compare to the min and max
     std::vector<adouble> value_ad = get_target_value_hat(target_no, sim_target_no);
     std::transform(value_ad.begin(), value_ad.end(), value.begin(), [](adouble x) {return Value(x);});
@@ -1830,7 +1830,7 @@ std::vector<double> operatingModel::get_target_value(const int target_no, const 
  * \param indices_max The maximum indices quant, year, unit etc (length 6)
 */
 FLQuantAD operatingModel::fbar(const int fishery_no, const int catch_no, const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel fbar FCB method. indices_min and max must be of length 6\n");
   }
   FLQuantAD fbar;
@@ -1858,7 +1858,7 @@ FLQuantAD operatingModel::fbar(const int biol_no, const std::vector<unsigned int
   
   // DEBUG Rprintf("%i\n", indices_max.size());
 
-  if((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel fbar B method. indices_min and max must be of length 6\n");
   }
   FLQuantAD fbar;
@@ -1889,7 +1889,7 @@ FLQuantAD operatingModel::fbar(const int biol_no, const std::vector<unsigned int
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 5)
  */
 FLQuantAD operatingModel::landings(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel landings on a biol subset method. indices_min and max must be of length 5\n");
   }
   // Indices for the full FLQ, i.e. including first dimension
@@ -1927,7 +1927,7 @@ FLQuantAD operatingModel::landings(const int biol_no, const std::vector<unsigned
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 5)
  */
 FLQuantAD operatingModel::discards(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel discards on a biol subset method. indices_min and max must be of length 5\n");
   }
   // Indices for the full FLQ, i.e. including first dimension
@@ -1966,7 +1966,7 @@ FLQuantAD operatingModel::discards(const int biol_no, const std::vector<unsigned
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 5)
  */
 FLQuantAD operatingModel::catches(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel catches on a biol subset method. indices_min and max must be of length 5\n");
   }
   FLQuantAD total_catches = landings(biol_no, indices_min, indices_max) + discards(biol_no, indices_min, indices_max);
@@ -1984,7 +1984,7 @@ FLQuantAD operatingModel::catches(const int biol_no, const std::vector<unsigned 
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 6)
  */
 FLQuantAD operatingModel::landings_n(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel landings_n on a biol subset method. indices_min and max must be of length 6\n");
   }
   // Empty quant for storage
@@ -2016,7 +2016,7 @@ FLQuantAD operatingModel::landings_n(const int biol_no, const std::vector<unsign
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 6)
  */
 FLQuantAD operatingModel::discards_n(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel discards_n on a biol subset method. indices_min and max must be of length 6\n");
   }
   // Empty quant for storage
@@ -2048,7 +2048,7 @@ FLQuantAD operatingModel::discards_n(const int biol_no, const std::vector<unsign
  * \param indices_max maximum indices for subsetting (age - iter, integer vector of length 6)
  */
 FLQuantAD operatingModel::catch_n(const int biol_no, const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 6) | (indices_max.size() != 6)){
+  if((indices_min.size() != 6) || (indices_max.size() != 6)){
     Rcpp::stop("In operatingModel catch_n on a biol subset method. indices_min and max must be of length 6\n");
   }
   FLQuantAD total_catch_n = landings_n(biol_no, indices_min, indices_max) + discards_n(biol_no, indices_min, indices_max);
@@ -2068,7 +2068,7 @@ FLQuantAD operatingModel::catch_n(const int biol_no, const std::vector<unsigned 
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 5)
  */
 FLQuantAD operatingModel::ssb_start(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel ssb_start. indices_min and max must be of length 6\n");
   }
   // Need bigger indices
@@ -2096,7 +2096,7 @@ FLQuantAD operatingModel::ssb_start(const int biol_no,  const std::vector<unsign
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 5)
  */
 FLQuantAD operatingModel::biomass_start(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel ssb_start. indices_min and max must be of length 6\n");
   }
   // Need bigger indices
@@ -2124,7 +2124,7 @@ FLQuantAD operatingModel::biomass_start(const int biol_no,  const std::vector<un
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 5)
  */
 FLQuantAD operatingModel::ssb_end(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel ssb_end. indices_min and max must be of length 6\n");
   }
   // Need bigger indices
@@ -2153,7 +2153,7 @@ FLQuantAD operatingModel::ssb_end(const int biol_no,  const std::vector<unsigned
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 5)
  */
 FLQuantAD operatingModel::inmb_end(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel inmb_end. indices_min and max must be of length 6\n");
   }
   // Need bigger indices
@@ -2183,7 +2183,7 @@ FLQuantAD operatingModel::inmb_end(const int biol_no,  const std::vector<unsigne
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 5)
  */
 FLQuantAD operatingModel::indb(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel indb. indices_min and max must be of length 6\n");
   }
   // Need bigger indices
@@ -2215,11 +2215,11 @@ FLQuantAD operatingModel::indb(const int biol_no,  const std::vector<unsigned in
  * \param indices_max maximum indices for subsetting (year - iter, integer vector of length 5)
  */
 FLQuantAD operatingModel::biomass_end(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const {
-  if((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel biomass_end. indices_min and max must be of length 6\n");
   }
   // Check that only one timestep is asked for
-  if ((indices_min[0] != indices_max[0]) | (indices_min[2] != indices_max[2])){
+  if ((indices_min[0] != indices_max[0]) || (indices_min[2] != indices_max[2])){
     Rcpp::stop("In operatingModel biomass_end. Year and season of indices_min and indices_max must be the same. Only one timestep allowed.\n");
   }
   std::vector<unsigned int> dim = biols(biol_no).n().get_dim();
@@ -2247,7 +2247,7 @@ FLQuantAD operatingModel::biomass_end(const int biol_no,  const std::vector<unsi
  */
 FLQuantAD operatingModel::ssb_spawn(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const{
   // Check indices_min and indices_max are of length 5
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::ssb_spawn subsetter. Indices not of length 5\n");
   }
   // Check for NA in spwn - if any value of spwn across indices range is NA - stop
@@ -2284,7 +2284,7 @@ FLQuantAD operatingModel::ssb_spawn(const int biol_no,  const std::vector<unsign
  */
 FLQuantAD operatingModel::biomass_spawn(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const{
   // Check indices_min and indices_max are of length 5
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::biomass_spawn subsetter. Indices not of length 5\n");
   }
   // Check for NA in spwn - if any value of spwn across indices range is NA - stop
@@ -2322,11 +2322,11 @@ FLQuantAD operatingModel::biomass_spawn(const int biol_no,  const std::vector<un
  */
 FLQuantAD operatingModel::ssb_flash(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) {
   // Check indices_min and indices_max are of length 5
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::ssb_flash subsetter. Indices not of length 5\n");
   }
   // Check a single timestep
-  if((indices_min[0] != indices_max[0]) | (indices_min[2] != indices_max[2])){
+  if((indices_min[0] != indices_max[0]) || (indices_min[2] != indices_max[2])){
     Rcpp::stop("In operatingModel::ssb_flash subsetter. Only one timestep allowed in subsetting.\n");
   }
   FLQuantAD out;
@@ -2386,11 +2386,11 @@ FLQuantAD operatingModel::ssb_flash(const int biol_no,  const std::vector<unsign
  */
 FLQuantAD operatingModel::biomass_flash(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) {
   // Check indices_min and indices_max are of length 5
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::biomass_flash subsetter. Indices not of length 5\n");
   }
   // Check a single timestep
-  if((indices_min[0] != indices_max[0]) | (indices_min[2] != indices_max[2])){
+  if((indices_min[0] != indices_max[0]) || (indices_min[2] != indices_max[2])){
     Rcpp::stop("In operatingModel::biomass_flash subsetter. Only one timestep allowed in subsetting.\n");
   }
   FLQuantAD out;
@@ -2438,11 +2438,11 @@ FLQuantAD operatingModel::biomass_flash(const int biol_no,  const std::vector<un
 
 FLQuantAD operatingModel::ssb_next(const int biol_no,  const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) {
   // Check indices_min and indices_max are of length 5
-  if ((indices_min.size() != 5) | (indices_max.size() != 5)){
+  if ((indices_min.size() != 5) || (indices_max.size() != 5)){
     Rcpp::stop("In operatingModel::ssb_next subsetter. Indices not of length 5\n");
   }
   // Check a single timestep
-  if((indices_min[0] != indices_max[0]) | (indices_min[2] != indices_max[2])){
+  if((indices_min[0] != indices_max[0]) || (indices_min[2] != indices_max[2])){
     Rcpp::stop("In operatingModel::ssb_next subsetter. Only one timestep allowed in subsetting.\n");
   }
   FLQuantAD out;

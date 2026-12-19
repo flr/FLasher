@@ -246,7 +246,7 @@ template <typename T>
 FLQuant_base<T> fwdBiol_base<T>::biomass(const std::vector<unsigned int> indices_min, const std::vector<unsigned int> indices_max) const { 
     bool verbose = false;
     if(verbose){Rprintf("In fwdBiol::biomass subsetter\n");}
-    if((indices_min.size() != 5) | (indices_max.size() != 5)){
+    if((indices_min.size() != 5) || (indices_max.size() != 5)){
         Rcpp::stop("In fwdBiol biomass subset. indices not of length 5\n");
     }
     std::vector<unsigned int> dim = n().get_dim();
@@ -282,11 +282,11 @@ unsigned int fwdBiol_base<T>::srp_timelag() const{
     }
     auto dim = n_flq.get_dim();
     // First age is 0  and not a seasonal model - very strange
-    if ((dim[3] == 1) & (first_age == 0)){
+    if ((dim[3] == 1) && (first_age == 0)){
         timelag = 0;
     }
     // First age is 0 and a seasonal model
-    else if ((dim[3] > 1) & (first_age == 0)){
+    else if ((dim[3] > 1) && (first_age == 0)){
       // TODO TURN into argument, default to 0
         timelag = 0;
     }

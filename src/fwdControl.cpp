@@ -449,8 +449,8 @@ unsigned int fwdControl::get_FCB_row_no(const int fishery_no, const int catch_no
     unsigned int nrow = FCB.nrow();
     unsigned int row_counter = 0;
     bool success = false;
-    while ((row_counter <= nrow) & (success == false)){
-        if((FCB(row_counter,0) == fishery_no) & (FCB(row_counter,1) == catch_no) & (FCB(row_counter,2) == biol_no)){
+    while ((row_counter < nrow) && (success == false)){
+        if((FCB(row_counter,0) == fishery_no) && (FCB(row_counter,1) == catch_no) && (FCB(row_counter,2) == biol_no)){
             success = true;
         }
         ++row_counter;
@@ -489,11 +489,11 @@ std::vector<unsigned int> fwdControl::get_FCB_nos(const unsigned int target_no, 
         bool catch_na = Rcpp::IntegerVector::is_na(catch_no);
         bool biol_na = Rcpp::IntegerVector::is_na(biol_no);
         // If all three of FCB are NA then something is very wrong
-        if (biol_na & fishery_na & catch_na){
+        if (biol_na && fishery_na && catch_na){
             Rcpp::stop("In fwdControl::get_FCB_nos. You need at least a fishery, catch or biol in control.\n");
         }
         // If we have a Catch we must have a Fishery
-        if (!catch_na & fishery_na){
+        if (!catch_na && fishery_na){
             Rcpp::stop("In fwdControl::get_FCB_nos. If catch specified, fishery must also be specified.\n");
         }
     }
