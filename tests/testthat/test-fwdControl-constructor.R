@@ -78,9 +78,9 @@ test_that("list constructor multiple lists",{
     max_value2 <- rnorm(nyears)
     min_value3 <- rnorm(nyears)
     max_value3 <- rnorm(nyears)
-    quant1 <- sample(FLasher:::.qlevels,1)
-    quant2 <- sample(FLasher:::.qlevels,1)
-    quant3 <- sample(FLasher:::.qlevels,1)
+    # Draw all quants at once, without replacement, so that no two targets share a quant
+    quants <- sample(FLasher:::.qlevels, 3)
+    quant1 <- quants[1]; quant2 <- quants[2]; quant3 <- quants[3]
     biol <- as.character(signif(rnorm(1)*1000,3))
     fishery <- as.character(signif(rnorm(1)*1000,3))
     catch <- as.character(signif(rnorm(1)*1000,3))
@@ -236,8 +236,8 @@ set.seed(42)
     years <- inityear:(inityear+nyears-1)
     relinityear <- round(runif(1,min=1990,max=2000)) 
     relyears <- relinityear:(relinityear+nyears-1)
-    quant1 <- sample(FLasher:::.qlevels,1)
-    quant2 <- sample(FLasher:::.qlevels,1)
+    quants <- sample(FLasher:::.qlevels, 2)
+    quant1 <- quants[1]; quant2 <- quants[2]
     biol <- as.character(signif(rnorm(1)*1000,3))
     fishery <- as.character(signif(rnorm(1)*1000,3))
     catch <- as.character(signif(rnorm(1)*1000,3))
@@ -288,6 +288,92 @@ set.seed(42)
 #    # Without a list? What is this?
 #    # this is dangerous - not allow this
 #    test <- fwdControl(year=years, quant=quant1, value=nvalue)
+})
+
+test_that(".mergeDuplicatedTargets merges cell by cell", {
+  # n rows, 3 values (min, value, max), 2 iters; 'cells' fills one val of one row
+  mk_ite <- function(n, cells) {
+    ite <- array(NA_real_, dim=c(n, 3, 2),
+      dimnames=list(row=seq(n), val=c("min", "value", "max"), iter=1:2))
+    for(cl in cells) ite[cl$row, cl$val, ] <- cl$x
+    ite
+  }
+  mk_trg <- function(quants) {
+    trg <- data.frame(year=2000L, quant=factor(quants, levels=FLasher:::.qlevels),
+      stringsAsFactors=FALSE)
+    trg$biol <- as.list(rep(NA_integer_, nrow(trg)))
+    trg
+  }
+  full <- c(min=0.1, value=1.5, max=9.9)
+
+  # min, value and max in three rows: every order gives the same merged row
+  perms <- list(c(1,2,3), c(1,3,2), c(2,1,3), c(2,3,1), c(3,1,2), c(3,2,1))
+  vals <- c("min", "value", "max")
+  for(p in perms) {
+    ite <- mk_ite(3, lapply(1:3, function(i)
+      list(row=i, val=vals[p[i]], x=full[[vals[p[i]]]] + c(0, 0.01))))
+    res <- FLasher:::.mergeDuplicatedTargets(mk_trg(rep("f", 3)), ite)
+    expect_equal(nrow(res$trg), 1)
+    expect_equal(dim(res$ite), c(1, 3, 2))
+    expect_equal(unname(res$ite[1, "min", ]), full[["min"]] + c(0, 0.01))
+    expect_equal(unname(res$ite[1, "value", ]), full[["value"]] + c(0, 0.01))
+    expect_equal(unname(res$ite[1, "max", ]), full[["max"]] + c(0, 0.01))
+  }
+
+  # pairs, in both orders: no cell is lost
+  for(pr in list(c("value", "min"), c("value", "max"), c("min", "max")))
+    for(v in list(pr, rev(pr))) {
+      ite <- mk_ite(2, list(list(row=1, val=v[1], x=c(1, 2)), list(row=2, val=v[2], x=c(3, 4))))
+      res <- FLasher:::.mergeDuplicatedTargets(mk_trg(c("f", "f")), ite)
+      expect_equal(nrow(res$trg), 1)
+      expect_equal(unname(res$ite[1, v[1], ]), c(1, 2))
+      expect_equal(unname(res$ite[1, v[2], ]), c(3, 4))
+    }
+
+  # only duplicates are merged, and the order of the remaining rows is kept
+  ite <- mk_ite(5, list(list(row=1, val="value", x=c(1, 1)), list(row=3, val="min", x=c(2, 2)),
+    list(row=2, val="value", x=c(3, 3)), list(row=4, val="max", x=c(4, 4)),
+    list(row=5, val="value", x=c(5, 5))))
+  res <- FLasher:::.mergeDuplicatedTargets(mk_trg(c("f", "catch", "f", "catch", "effort")), ite)
+  expect_equal(as.character(res$trg$quant), c("f", "catch", "effort"))
+  expect_equal(unname(res$ite[, "min", 1]), c(2, NA, NA))
+  expect_equal(unname(res$ite[, "value", 1]), c(1, 3, 5))
+  expect_equal(unname(res$ite[, "max", 1]), c(NA, 4, NA))
+
+  # no duplicates: returned untouched
+  ite <- mk_ite(2, list(list(row=1, val="value", x=c(1, 1))))
+  res <- FLasher:::.mergeDuplicatedTargets(mk_trg(c("f", "catch")), ite)
+  expect_identical(res$ite, ite)
+
+  # a cell set to different values in two rows is an error, with a clear message
+  ite <- mk_ite(2, list(list(row=1, val="value", x=c(1, 1)), list(row=2, val="value", x=c(2, 2))))
+  expect_error(FLasher:::.mergeDuplicatedTargets(mk_trg(c("f", "f")), ite), "conflicting")
+})
+
+test_that("list constructor - duplicated targets are merged", {
+  years <- 2000:2002
+  value <- c(0.1, 0.2, 0.3)
+  # check one merged target, whatever the order of the rows
+  check <- function(test, min=NA, max=NA) {
+    expect_equal(nrow(test@target), length(years))
+    ord <- order(test@target$year)
+    expect_equal(test@target$year[ord], years)
+    expect_equal(unname(test@iters[ord, "value", 1]), value)
+    expect_equal(unname(test@iters[ord, "min", 1]), rep(min, 3))
+    expect_equal(unname(test@iters[ord, "max", 1]), rep(max, 3))
+  }
+  # 'value' and 'min' for the same year and quant end up in one row
+  check(fwdControl(list(year=years, quant="f", value=value),
+    list(year=years, quant="f", min=0.05)), min=0.05)
+  check(fwdControl(list(year=years, quant="f", min=0.05),
+    list(year=years, quant="f", value=value)), min=0.05)
+  # 'min', 'max' and 'value' in three lists
+  check(fwdControl(list(year=years, quant="f", max=0.9),
+    list(year=years, quant="f", value=value),
+    list(year=years, quant="f", min=0.05)), min=0.05, max=0.9)
+  # the same cell set twice to different values is an error
+  expect_error(fwdControl(list(year=2000, quant="f", value=0.1),
+    list(year=2000, quant="f", value=0.2)), "conflicting")
 })
 
 test_that("Biol based targets with list of Biols",{

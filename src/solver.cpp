@@ -73,8 +73,8 @@ std::vector<int> newton_raphson(std::vector<double>& indep, CppAD::ADFun<double>
     unsigned int nr_count = 0;
     unsigned int start_accum = 0;
     // Keep looping until all sim_targets have been solved, or number of iterations (NR iterations, not FLR iterations) has been hit
-    while((std::accumulate(iter_solved.begin(), iter_solved.end(), start_accum) < niter) & (nr_count < max_iters)){ 
-    //while((std::accumulate(iter_solved.begin(), iter_solved.end(), start_accum) < niter) & (nr_count < 2)){ 
+    while((std::accumulate(iter_solved.begin(), iter_solved.end(), start_accum) < niter) && (nr_count < max_iters)){ 
+    //while((std::accumulate(iter_solved.begin(), iter_solved.end(), start_accum) < niter) && (nr_count < 2)){ 
         ++nr_count;
         //if(verbose){Rprintf("\nnr_count: %i\n", nr_count);}
         // Get y = f(x0)

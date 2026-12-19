@@ -555,7 +555,10 @@ T mixedsrr(const T srp, const std::vector<double> params){
     
     double a = params[0];
     double b = params[1];
-    int mod = params[2];
+    // params[2] selects the model, it must be a finite whole number
+    if (!std::isfinite(params[2]))
+      Rcpp::stop("mixedsrr: params[2] must be 1 (Bevholt), 2 (Ricker) or 3 (Segreg)");
+    int mod = static_cast<int>(std::lround(params[2]));
 
     // 1 Bevholt, rec = a * srp / (b + srp)
     if (mod == 1) {
@@ -570,6 +573,9 @@ T mixedsrr(const T srp, const std::vector<double> params){
       } else {
         rec = a * b;
       }
+    } else {
+      // rec would be left uninitialised
+      Rcpp::stop("mixedsrr: params[2] must be 1 (Bevholt), 2 (Ricker) or 3 (Segreg), got %i", mod);
     }
     return rec;
 }

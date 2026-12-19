@@ -6,6 +6,47 @@
 #
 # Distributed under the terms of the European Union Public Licence (EUPL) V.1.1.
 
+# .mergeDuplicatedTargets {{{
+
+# MERGE targets that are identical in all 'target' columns (e.g. a 'value' target
+# and a 'min' target for the same year and quant) into a single row, cell by cell
+# over 'min', 'value' and 'max'. NA cells are filled from the other rows of the
+# same group; a cell set in more than one row must agree, or an error is raised.
+# The first row of each group is kept, so row order is preserved.
+.mergeDuplicatedTargets <- function(trg, ite) {
+
+  dup <- duplicated(trg)
+
+  if(!any(dup))
+    return(list(trg=trg, ite=ite))
+
+  # ROW key, as list columns (e.g. biol) have to be collapsed to compare
+  key <- do.call(paste, c(lapply(trg, function(x)
+    vapply(x, function(y) paste(as.character(y), collapse=","), character(1))),
+    sep="\r"))
+
+  for(k in unique(key[dup])) {
+
+    rows <- which(key == k)
+    merged <- ite[rows[1], , , drop=FALSE]
+
+    for(r in rows[-1]) {
+      nxt <- ite[r, , , drop=FALSE]
+
+      if(any(!is.na(merged) & !is.na(nxt) & merged != nxt))
+        stop("Duplicated targets in rows ", paste(rows, collapse=", "),
+          " have conflicting values for the same 'min', 'value' or 'max'")
+
+      take <- is.na(merged)
+      merged[take] <- nxt[take]
+    }
+    ite[rows[1], , ] <- merged
+  }
+
+  return(list(trg=trg[!dup, , drop=FALSE], ite=ite[!dup, , , drop=FALSE]))
+}
+# }}}
+
 # fwdControl(target='data.frame', iters='array') {{{
 
 #' fwdControl constructor for data.frame and array
@@ -67,26 +108,12 @@ setMethod('fwdControl', signature(target='data.frame', iters='array'),
     ite <- ite[idx,,,drop=FALSE]
     rownames(ite) <- seq(len=nrow(trg))
     
-    # FIND duplicates in min/max and if found ...
-    dup <- duplicated(trg)
-    
-    # ... MERGE max/min
-    if(any(dup)){
- 
-      # Other HALF of duplicates     
-      dup2 <- duplicated(trg, fromLast=TRUE)
-
-      # GET duplicated iters
-      ix <- ite[dup,,,drop=FALSE]
-      iy <- ite[dup2,,,drop=FALSE]
-
-      ix[,c(1,3),][is.na(ix[, c(1,3),])] <- 
-        iy[,c(1,3),][!is.na(iy[, c(1,3),])]
-    
-      ite[dup2,,] <- ix
-      ite <- ite[!dup,,,drop=FALSE] 
-
-      trg <- trg[!dup,,drop=FALSE]
+    # FIND duplicates (e.g. a 'value' and a 'min' target for the same year and
+    # quant) and MERGE them into one row, cell by cell over min, value and max
+    if(anyDuplicated(trg)) {
+      mrg <- .mergeDuplicatedTargets(trg, ite)
+      trg <- mrg$trg
+      ite <- mrg$ite
 
       # RE-SET rownames
       row.names(trg) <- seq(len=nrow(trg))
