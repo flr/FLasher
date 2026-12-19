@@ -1512,22 +1512,21 @@ std::vector<adouble> operatingModel::get_target_value_hat(const int target_no, c
   auto Bnos = ctrl.get_target_list_int_col(target_no, sim_target_no, "biol");
   // maximum length of these three
   auto no_target_components = std::max(Fnos.size(), std::max(Bnos.size(), Cnos.size()));
-  if(verbose){Rprintf("Fnos length: %i\n", Fnos.size());}
-  if(verbose){Rprintf("Cnos length: %i\n", Cnos.size());}
-  if(verbose){Rprintf("Bnos length: %i\n", Bnos.size());}
-  if(verbose){Rprintf("no_target_components: %i\n", no_target_components);}
+  if(verbose){Rprintf("Fnos length: %td\n", Fnos.size());}
+  if(verbose){Rprintf("Cnos length: %td\n", Cnos.size());}
+  if(verbose){Rprintf("Bnos length: %td\n", Bnos.size());}
+  if(verbose){Rprintf("no_target_components: %td\n", no_target_components);}
   auto niters = get_niter();
   FLQuantAD target_value(1,1,1,1,1,niters); // target values are not structured by age, time or unit - only by iter
   fwdControlTargetType target_type;
-  if(verbose){Rprintf("no_target_components: %i\n", no_target_components);}
-  for (long target_component=1; target_component <= no_target_components; ++target_component){ // long to get min to work...
-    auto Bno = std::min(target_component, (long int) Bnos.size()) - 1; // target_component or max no of biols in that target
-    auto Cno = std::min(target_component, (long int) Cnos.size()) - 1;
-    auto Fno = std::min(target_component, (long int) Fnos.size()) - 1;
-    if(verbose){Rprintf("Fno: %li\n", Fno);}
-    if(verbose){Rprintf("Cno: %li\n", Cno);}
-    if(verbose){Rprintf("Bno: %li\n", Bno);}
-    //Rprintf("target_component: %i\n", target_component);
+  for (R_xlen_t target_component=1; target_component <= no_target_components; ++target_component){
+    auto Bno = std::min(target_component, Bnos.size()) - 1; // target_component or max no of biols in that target
+    auto Cno = std::min(target_component, Cnos.size()) - 1;
+    auto Fno = std::min(target_component, Fnos.size()) - 1;
+    if(verbose){Rprintf("Fno: %td\n", Fno);}
+    if(verbose){Rprintf("Cno: %td\n", Cno);}
+    if(verbose){Rprintf("Bno: %td\n", Bno);}
+    //Rprintf("target_component: %td\n", target_component);
     // Indices of target
     get_target_hat_indices(indices_min, indices_max, target_no, sim_target_no, target_component, false);
     // Target type
@@ -1584,10 +1583,10 @@ std::vector<adouble> operatingModel::get_target_value_hat(const int target_no, c
     
     FLQuantAD rel_target_value(1,1,1,1,1,niters); // target values are not structured by age, time or unit - only by iter
     
-    for (long target_component=1; target_component <= no_target_components; ++target_component){
-      auto Bno = std::min(target_component, (long int) rel_Bnos.size()) - 1; // see above
-      auto Cno = std::min(target_component, (long int) rel_Cnos.size()) - 1;
-      auto Fno = std::min(target_component, (long int) rel_Fnos.size()) - 1;
+    for (R_xlen_t target_component=1; target_component <= no_target_components; ++target_component){
+      auto Bno = std::min(target_component, rel_Bnos.size()) - 1; // see above
+      auto Cno = std::min(target_component, rel_Cnos.size()) - 1;
+      auto Fno = std::min(target_component, rel_Fnos.size()) - 1;
       
       // Indices of rel target
       get_target_hat_indices(indices_min, indices_max, target_no, sim_target_no, target_component, true);
