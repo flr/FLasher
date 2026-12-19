@@ -354,7 +354,7 @@ test_that("list constructor - duplicated targets are merged", {
   years <- 2000:2002
   value <- c(0.1, 0.2, 0.3)
   # check one merged target, whatever the order of the rows
-  check <- function(test, min=NA, max=NA) {
+  check <- function(test, min=NA_real_, max=NA_real_) {
     expect_equal(nrow(test@target), length(years))
     ord <- order(test@target$year)
     expect_equal(test@target$year[ord], years)
